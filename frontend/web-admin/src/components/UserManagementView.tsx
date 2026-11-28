@@ -122,7 +122,7 @@ export default function UserManagementView({
         <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm flex items-center justify-between">
           <div>
             <span className="text-[10px] block text-slate-400 font-bold uppercase tracking-wider mb-1">Tổng Người Dùng</span>
-            <span className="text-2xl font-extrabold text-[#0f172a] tracking-tight">{totalCount * 123 + 456}</span>
+            <span className="text-2xl font-extrabold text-[#0f172a] tracking-tight">{totalCount}</span>
           </div>
           <div className="w-11 h-11 rounded-xl bg-brand-primary-50 text-brand-primary-600 flex items-center justify-center border border-brand-primary-100">
             <Users className="w-5.5 h-5.5" />
@@ -132,7 +132,7 @@ export default function UserManagementView({
         <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm flex items-center justify-between">
           <div>
             <span className="text-[10px] block text-slate-400 font-bold uppercase tracking-wider mb-1">Gia Sư Đăng Ký</span>
-            <span className="text-2xl font-extrabold text-[#0f172a] tracking-tight">{tutorsCount * 85 + 120}</span>
+            <span className="text-2xl font-extrabold text-[#0f172a] tracking-tight">{tutorsCount}</span>
           </div>
           <div className="w-11 h-11 rounded-xl bg-brand-orange-50 text-brand-orange-500 flex items-center justify-center border border-brand-orange-100">
             <UserCheck className="w-5.5 h-5.5" />
@@ -142,7 +142,7 @@ export default function UserManagementView({
         <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm flex items-center justify-between">
           <div>
             <span className="text-[10px] block text-slate-400 font-bold uppercase tracking-wider mb-1">Yêu Cầu Chờ Duyệt (KYC)</span>
-            <span className="text-2xl font-extrabold text-[#0f172a] tracking-tight">{pendingCount + 139}</span>
+            <span className="text-2xl font-extrabold text-[#0f172a] tracking-tight">{pendingCount}</span>
           </div>
           <div className="w-11 h-11 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center border border-pink-100">
             <SlidersHorizontal className="w-5.5 h-5.5" />

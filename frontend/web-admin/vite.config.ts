@@ -19,10 +19,11 @@ export default defineConfig(({ mode }) => {
       host: '0.0.0.0',
       port: 3000,
       strictPort: true,
-      // Dev: FE gọi đường dẫn tương đối /api, /hubs → Vite chuyển tiếp sang ASP.NET Core (không cần CORS).
+      // Dev: FE gọi đường dẫn tương đối /api, /hubs, /uploads → Vite chuyển tiếp sang ASP.NET Core (không cần CORS).
       proxy: {
         '/api': { target: apiTarget, changeOrigin: true, secure: false },
         '/hubs': { target: apiTarget, changeOrigin: true, secure: false, ws: true },
+        '/uploads': { target: apiTarget, changeOrigin: true, secure: false },
       },
     },
   };

@@ -3,7 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from './auth/AuthContext';
+import { catalogApi, meApi } from './api/services';
+import { avatarOf, roleLabel } from './lib/format';
+import TutorProfilePage from './pages/tutor/TutorProfilePage';
 import { Tutor, BookingRequest, UserPost, ChatThread, AppNotification, UserProfile, SupportTicket, Review } from './types';
 import {
   INITIAL_TUTORS,
@@ -61,7 +66,47 @@ export default function App() {
   const [posts, setPosts] = useState<UserPost[]>(INITIAL_POSTS);
   const [chats, setChats] = useState<ChatThread[]>(INITIAL_CHATS);
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
-  const [profile, setProfile] = useState<UserProfile>(INITIAL_PROFILE);
+  // Người dùng đăng nhập thật (ProtectedRoute đảm bảo đã có hồ sơ).
+  const { profile: me, setProfile: setMe, logout } = useAuth();
+  const isTutor = me?.role === 'TUTOR';
+  const subjectsQuery = useQuery({ queryKey: ['catalog', 'subjects'], queryFn: () => catalogApi.subjects() });
+
+  // Adapter: hồ sơ từ API (MyProfile) → model UserProfile mà các component giao diện cũ đang dùng.
+  const profile: UserProfile = useMemo(() => ({
+    ...INITIAL_PROFILE,
+    name: me?.fullName ?? '',
+    email: me?.email ?? '',
+    avatar: avatarOf(me?.fullName ?? '?', me?.avatarUrl),
+    level: me?.student?.grade || 'Lớp 12',
+    budget: me?.student?.budgetMax?.toString() ?? '',
+    target: me?.student?.learningGoal ?? '',
+    supportSubjects: me?.student?.subjects.map(s => s.name) ?? [],
+    parentName: me?.student?.parentName ?? '',
+    parentPhone: me?.student?.parentPhone ?? '',
+  }), [me]);
+
+  const handleSaveStudentProfile = async (updated: UserProfile) => {
+    if (!me) return;
+    const idByName = new Map((subjectsQuery.data ?? []).map(s => [s.name, s.id]));
+    await meApi.updateProfile({
+      fullName: updated.name,
+      gender: me.gender,
+      birthDate: me.birthDate,
+      address: me.address,
+      latitude: me.latitude,
+      longitude: me.longitude,
+      bio: me.bio,
+    });
+    setMe(await meApi.updateStudentProfile({
+      grade: updated.level,
+      parentName: updated.parentName || null,
+      parentPhone: updated.parentPhone || null,
+      learningGoal: updated.target || null,
+      budgetMin: me.student?.budgetMin ?? null,
+      budgetMax: updated.budget ? Number(updated.budget) : null,
+      subjectIds: updated.supportSubjects.map(name => idByName.get(name)).filter((id): id is number => id !== undefined),
+    }));
+  };
   const [reviews, setReviews] = useState<Review[]>([]);
   const [selectedTutorForRatingId, setSelectedTutorForRatingId] = useState<string>('tutor-1');
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([
@@ -400,7 +445,8 @@ export default function App() {
               )}
             </button>
 
-            {/* Quick Create Class post btn button */}
+            {/* Quick Create Class post btn button (chỉ học viên) */}
+            {!isTutor && (
             <button
               onClick={() => setActiveView('create-post')}
               className="hidden sm:flex items-center gap-2 px-4 py-2.5 bg-[#0037b0] hover:bg-blue-800 text-white font-semibold text-xs rounded-xl shadow-md cursor-pointer transition-all active:scale-95 shadow-blue-500/10"
@@ -409,6 +455,7 @@ export default function App() {
               <Plus className="w-4 h-4" />
               Đăng tin tìm gia sư
             </button>
+            )}
 
             {/* Profile Avatar disk preview */}
             <div
@@ -423,7 +470,7 @@ export default function App() {
               />
               <div className="hidden md:block text-left">
                 <p className="text-[11px] font-sans font-bold text-gray-800 leading-none">{profile.name}</p>
-                <p className="text-[9px] text-[#0037b0] font-sans font-medium mt-1 uppercase">Student Account</p>
+                <p className="text-[9px] text-[#0037b0] font-sans font-medium mt-1 uppercase">{roleLabel[me?.role ?? 'STUDENT']}</p>
               </div>
             </div>
 
@@ -447,7 +494,7 @@ export default function App() {
                 <img src={profile.avatar} alt={profile.name} className="w-12 h-12 rounded-full object-cover border" />
                 <div>
                   <h4 className="font-display font-bold text-gray-900 text-sm">{profile.name}</h4>
-                  <p className="text-xs text-blue-700 font-bold uppercase tracking-widest mt-0.5">HỌC VIÊN</p>
+                  <p className="text-xs text-blue-700 font-bold uppercase tracking-widest mt-0.5">{roleLabel[me?.role ?? 'STUDENT']}</p>
                 </div>
               </div>
 
@@ -1205,15 +1252,22 @@ export default function App() {
         {/* VIEW: USER PROFILE & SETTINGS PORTAL */}
         {activeView === 'profile' && (
           <div className="max-w-3xl mx-auto">
+            {isTutor ? (
+              <TutorProfilePage />
+            ) : (
             <ProfileSettingsView
               profile={profile}
-              onChangeProfile={(updated) => setProfile(updated)}
+              onChangeProfile={handleSaveStudentProfile}
+              subjectOptions={(subjectsQuery.data ?? []).map(s => s.name)}
+              onUploadAvatar={async (file) => setMe(await meApi.uploadAvatar(file))}
+              onLogout={() => void logout()}
               onNavigateToView={(viewName) => {
                 if (viewName === 'home') setActiveView('home');
                 if (viewName === 'search') setActiveView('search');
                 if (viewName === 'support') setActiveView('support');
               }}
             />
+            )}
           </div>
         )}
 

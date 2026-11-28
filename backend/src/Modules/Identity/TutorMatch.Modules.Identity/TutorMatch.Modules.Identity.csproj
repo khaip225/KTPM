@@ -4,4 +4,7 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\TutorMatch.Infrastructure.Shared\TutorMatch.Infrastructure.Shared.csproj" />
     <ProjectReference Include="..\TutorMatch.Modules.Identity.Contracts\TutorMatch.Modules.Identity.Contracts.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="BCrypt.Net-Next" />
+  </ItemGroup>
 </Project>

@@ -18,6 +18,7 @@ public static class DependencyInjection
     {
         services.TryAddScoped<ISender, Sender>();
         services.TryAddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
+        services.TryAddScoped<IEventBus, InMemoryEventBus>();
 
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
@@ -27,11 +28,14 @@ public static class DependencyInjection
 
     /// <summary>
     /// Mỗi module gọi hàm này với assembly của mình: tự quét và đăng ký
-    /// request handler, domain event handler và FluentValidation validator (kể cả class internal).
+    /// request handler, domain/integration event handler và FluentValidation validator (kể cả class internal).
     /// </summary>
     public static IServiceCollection AddApplicationFromAssembly(this IServiceCollection services, Assembly assembly)
     {
-        var openHandlerTypes = new[] { typeof(IRequestHandler<,>), typeof(IDomainEventHandler<>) };
+        var openHandlerTypes = new[]
+        {
+            typeof(IRequestHandler<,>), typeof(IDomainEventHandler<>), typeof(IIntegrationEventHandler<>),
+        };
 
         var registrations =
             from type in assembly.GetTypes()

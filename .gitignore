@@ -8,6 +8,9 @@ obj/
 TestResults/
 *.trx
 backend/src/Bootstrapper/TutorMatch.Api/logs/
+# File người dùng upload khi dev (avatar, KYC) — giữ lại thư mục rỗng
+backend/src/Bootstrapper/TutorMatch.Api/wwwroot/uploads/*
+!backend/src/Bootstrapper/TutorMatch.Api/wwwroot/uploads/.gitkeep
 
 # ----- Node / Vite -----
 node_modules/

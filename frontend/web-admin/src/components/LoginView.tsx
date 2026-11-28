@@ -1,26 +1,41 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
+import type { ApiError } from '../api/http';
 import { Eye, EyeOff, ShieldCheck, Mail, Lock, Sparkles } from 'lucide-react';
 
-interface LoginViewProps {
-  onLoginSuccess: (role: 'Admin' | 'Tutor' | 'Student') => void;
-}
-
-export default function LoginView({ onLoginSuccess }: LoginViewProps) {
-  const [email, setEmail] = useState('admin@tutormatch.vn');
-  const [password, setPassword] = useState('password123');
+/** Đăng nhập cổng quản trị: gọi API thật, chỉ chấp nhận tài khoản ADMIN. */
+export default function LoginView() {
+  const { login, logout } = useAuth();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState(import.meta.env.DEV ? 'admin@tutormatch.vn' : '');
+  const [password, setPassword] = useState(import.meta.env.DEV ? 'Admin@123' : '');
+  const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
-  const [role, setRole] = useState<'Admin' | 'Tutor' | 'Student'>('Admin');
   const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
     if (!email || !password) {
       setError('Vui lòng điền đầy đủ email và mật khẩu!');
       return;
     }
-    // Simple sign in simulation
-    onLoginSuccess(role);
+    setSubmitting(true);
+    try {
+      const me = await login(email.trim(), password);
+      if (me.role !== 'ADMIN') {
+        await logout();
+        setError('Tài khoản này không có quyền quản trị. Gia sư/Học viên vui lòng dùng web người dùng (http://localhost:3001).');
+        return;
+      }
+      navigate('/dashboard', { replace: true });
+    } catch (err) {
+      setError((err as ApiError).message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -57,29 +72,6 @@ export default function LoginView({ onLoginSuccess }: LoginViewProps) {
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Choose Role for easy testing */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                Vai trò truy cập thử nghiệm
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {(['Admin', 'Tutor', 'Student'] as const).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => setRole(r)}
-                    className={`py-2 px-3 rounded-lg text-xs font-bold border transition ${
-                      role === r
-                        ? 'bg-brand-primary-50 border-brand-primary-500 text-brand-primary-700'
-                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    {r === 'Admin' ? 'Admin' : r === 'Tutor' ? 'Gia sư' : 'Học viên'}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             {/* Email field */}
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -90,7 +82,7 @@ export default function LoginView({ onLoginSuccess }: LoginViewProps) {
                   <Mail className="w-4 h-4" />
                 </div>
                 <input
-                  type="email"
+                  type="text"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-primary-500/20 focus:border-brand-primary-500 text-sm transition-all"
@@ -145,7 +137,8 @@ export default function LoginView({ onLoginSuccess }: LoginViewProps) {
 
             <button
               type="submit"
-              className="w-full py-3.5 px-4 bg-brand-primary-600 hover:bg-brand-primary-700 rounded-xl text-white font-bold text-sm shadow-lg shadow-brand-primary-500/15 cursor-pointer hover:-translate-y-0.5 transition-all text-center flex items-center justify-center gap-2"
+              disabled={submitting}
+              className="disabled:opacity-60 w-full py-3.5 px-4 bg-brand-primary-600 hover:bg-brand-primary-700 rounded-xl text-white font-bold text-sm shadow-lg shadow-brand-primary-500/15 cursor-pointer hover:-translate-y-0.5 transition-all text-center flex items-center justify-center gap-2"
             >
               <ShieldCheck className="w-4.5 h-4.5" />
               Đăng Nhập Khóa Quản Trị

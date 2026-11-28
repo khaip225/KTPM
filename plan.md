@@ -257,8 +257,8 @@ sequenceDiagram
 | Schema | Bảng |
 |---|---|
 | `identity` | accounts, otp_codes*, refresh_tokens* |
-| `profile` | users, tutor_profiles, student_profiles, admin_profiles, kyc_documents, tutor_availabilities* |
-| `catalog` | subject_categories, subjects, grade_levels*, tutor_subjects |
+| `profile` | users, tutor_profiles, student_profiles, admin_profiles, kyc_documents, tutor_subjects, student_subjects*, tutor_availabilities* |
+| `catalog` | subject_categories, subjects, grade_levels* |
 | `matching` | student_posts, tutor_applications, class_requests*, ai_matching_logs |
 | `classroom` | classes, schedules |
 | `billing` | payments, commissions, wallets, wallet_transactions |
@@ -338,6 +338,18 @@ erDiagram
     SUPPORT_TICKETS ||--o{ TICKET_MESSAGES : thread
     USERS ||--o{ SYSTEM_LOGS : acts
 ```
+
+### 5.4b Quyết định khi triển khai Phase 1 (khác so với SRS — có lý do)
+
+| Điểm khác | Lý do |
+|---|---|
+| `profile.users.id` **dùng chung khoá** với `identity.accounts.id` (không tự tăng, không cột `account_id`) | Quan hệ 1–1; JWT chỉ cần 1 Id (`sub`) cho mọi module, tránh map 2 lần |
+| `users` lưu **bản sao** email/SĐT/trạng thái tài khoản (read model), đồng bộ qua integration event `AccountRegistered` / `AccountStatusChanged` / `AccountDeleted` | Màn quản trị lọc/tìm người dùng trong 1 module, không JOIN chéo schema — đúng tinh thần Modular Monolith |
+| `tutor_subjects`, `student_subjects` thuộc schema `profile` (owned collection của hồ sơ), chỉ lưu `subject_id` | "Gia sư dạy môn nào" là dữ liệu của hồ sơ gia sư; tính hợp lệ của môn được kiểm qua contract `ICatalogModuleApi` |
+| Bổ sung `accounts.failed_login_count`, `lockout_end_at` | Khoá 5 phút sau 5 lần sai mật khẩu (chống brute-force, NFR bảo mật) |
+| `tutor_profiles` thêm `kyc_status`, `kyc_reject_reason`, `kyc_submitted_at`, `kyc_reviewed_at` | Lưu vòng đời KYC (None → Pending → Approved/Rejected) để admin duyệt theo "hồ sơ" thay vì từng file |
+| Lưu file mặc định ở `wwwroot/uploads` (LocalFileStorage), đổi sang Cloudinary bằng `Storage:Provider` | Chạy được ngay khi dev; Adapter pattern cho phép đổi nhà cung cấp không sửa nghiệp vụ. ⚠️ Tài liệu KYC đang phục vụ công khai qua URL ngẫu nhiên — khi triển khai thật cần Cloudinary signed URL hoặc endpoint có kiểm quyền |
+| Tên bảng/cột snake_case được sinh tự động bởi `ModuleDbContext` | Khớp thiết kế DB trong SRS mà không phải cấu hình từng cột |
 
 ### 5.5 Thuật toán Auto-ranking (FR-MATCH-02)
 ```
@@ -535,7 +547,7 @@ FE gọi đường dẫn tương đối `/api/v1/...`; khi deploy, reverse proxy
 | Phase | Nội dung | Kết quả kiểm chứng |
 |---|---|---|
 | **0. Setup** ✅ | Solution + 31 project, BuildingBlocks (SharedKernel, Mediator/CQRS tự viết, pipeline behaviors, ModuleDbContext, interceptors, EfRepository), khung 12 module, ArchitectureTests, LocalDB, 2 app React vào solution (`.esproj`, port 3000/3001, Vite proxy), xoá key Gemini khỏi `.env.example`, CI workflow | ✅ build 0 warning · 114 test pass · `/health/ready` Healthy · FE gọi API qua proxy OK |
-| **1. Nền tảng** | Identity (register/OTP/login/JWT/refresh/RBAC), Profiles, Catalog, KYC + Cloudinary; FE: auth flow + axios + router cho 2 app | Đăng ký → OTP → login 3 role; admin CRUD môn học trên giao diện thật |
+| **1. Nền tảng** ✅ | Identity (đăng ký, OTP, login email/SĐT, JWT + refresh token rotation, khoá tài khoản khi sai 5 lần, RBAC, rate limit), Profiles (hồ sơ cá nhân/gia sư/học viên, avatar, KYC + admin duyệt), Catalog (danh mục, môn, cấp học + seed); giao tiếp module qua contract + integration event; FE: router, axios (tự refresh token), React Query, trang Đăng nhập/Đăng ký/OTP, hồ sơ Gia sư (mới) & Học viên, Admin: Người dùng/Môn học/KYC dùng API thật | ✅ 36 unit + 13 integration + 88 architecture test · 39 bước kiểm thử API end-to-end · 26 bước kiểm thử giao diện trên Edge headless, 0 lỗi JS |
 | **2. Matching & Lớp học** | Post (moderation đơn giản), applications, class requests, auto-ranking (Strategy + Specification), Classroom (State: TRIAL/ACTIVE), Schedule + Hangfire nhắc lịch, post hết hạn 14 ngày | Kịch bản: đăng bài → gia sư ứng tuyển → chọn → lớp TRIAL → xác nhận → ACTIVE |
 | **3. Giao tiếp & Tài chính** | Notification (in-app + SignalR + email), Chat (SignalR, ảnh/file, seen/online, BR-01), Billing (payments, commission khi ACTIVE, overdue job), Reviews (4 tiêu chí, rating_avg, badge) | Chat realtime 2 trình duyệt; commission tự sinh; noti < 5s |
 | **4. Quản trị & AI** | Moderation pipeline đầy đủ (Chain of Responsibility + sentiment qua Gemini), Support tickets, Analytics dashboard admin/tutor, AI insights | Toàn bộ màn hình admin chạy dữ liệu thật |

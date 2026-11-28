@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Plus, 
   Search, 
@@ -32,7 +32,14 @@ export default function SubjectManagementView({
   onDeleteSubject,
   onDeleteCategory
 }: SubjectManagementViewProps) {
-  const [selectedCatId, setSelectedCatId] = useState<string>('cat_tu_nhien');
+  const [selectedCatId, setSelectedCatId] = useState<string>('');
+
+  // Luôn chọn một danh mục hợp lệ (danh mục đầu tiên) khi dữ liệu từ API thay đổi.
+  useEffect(() => {
+    if (categories.length > 0 && !categories.some(c => c.id === selectedCatId)) {
+      setSelectedCatId(categories[0].id);
+    }
+  }, [categories, selectedCatId]);
   const [searchQuery, setSearchQuery] = useState('');
   
   // Modals state
@@ -158,15 +165,12 @@ export default function SubjectManagementView({
                     {subCountForCat} Môn
                   </span>
                   
-                  {cat.id !== 'cat_tu_nhien' && cat.id !== 'cat_xa_hoi' && cat.id !== 'cat_ngoai_ngu' && (
+                  {(
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (confirm(`Xóa danh mục [${cat.name}]? Toàn bộ môn học bên trong sẽ cần chuyển danh mục.`)) {
+                        if (confirm(`Xóa danh mục [${cat.name}]? Chỉ xoá được khi danh mục không còn môn học.`)) {
                           onDeleteCategory(cat.id);
-                          if (selectedCatId === cat.id) {
-                            setSelectedCatId('cat_tu_nhien');
-                          }
                         }
                       }}
                       className="p-1 text-slate-300 hover:text-red-500 rounded cursor-pointer"
@@ -241,8 +245,8 @@ export default function SubjectManagementView({
                         <span className="text-slate-400 text-[11px] block text-normal mt-0.5 truncate max-w-sm font-medium">{sub.description}</span>
                       </div>
                     </td>
-                    <td className="py-4 px-5 font-mono text-slate-800 font-bold">{sub.tutorsCount || (sub.id === 'SUB-001' ? 142 : sub.id === 'SUB-002' ? 85 : 42)} gia sư</td>
-                    <td className="py-4 px-5 font-mono text-slate-800 font-bold">{sub.classesCount || (sub.id === 'SUB-001' ? 56 : sub.id === 'SUB-002' ? 32 : 12)} lớp</td>
+                    <td className="py-4 px-5 font-mono text-slate-800 font-bold">{sub.tutorsCount} gia sư</td>
+                    <td className="py-4 px-5 font-mono text-slate-800 font-bold">{sub.classesCount} lớp</td>
                     <td className="py-4 px-5">
                       <span className={`inline-flex py-0.5 px-2.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                         sub.status === 'Active' ? 'bg-brand-green-50 text-brand-green-600' : 'bg-slate-100 text-slate-500'

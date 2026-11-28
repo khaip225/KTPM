@@ -23,4 +23,10 @@ public interface IModule
     void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
     }
+
+    /// <summary>Bước 1 khi khởi động: áp dụng migration cho schema của module.</summary>
+    Task MigrateAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>Bước 2 (sau khi MỌI module đã migrate): tạo dữ liệu mẫu — có thể phát event sang module khác.</summary>
+    Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;
 }

@@ -30,4 +30,12 @@ public static class PersistenceExtensions
 
         return services;
     }
+
+    /// <summary>Áp dụng migration còn thiếu của một module (dùng trong IModule.MigrateAsync).</summary>
+    public static async Task MigrateDbContextAsync<TContext>(this IServiceProvider services, CancellationToken cancellationToken)
+        where TContext : ModuleDbContext
+    {
+        var context = services.GetRequiredService<TContext>();
+        await context.Database.MigrateAsync(cancellationToken);
+    }
 }

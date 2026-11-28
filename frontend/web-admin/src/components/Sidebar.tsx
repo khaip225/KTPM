@@ -35,6 +35,7 @@ interface SidebarProps {
   reviewPendingCount?: number;
   postPendingCount?: number;
   modPendingCount?: number;
+  kycPendingCount?: number;
 }
 
 export default function Sidebar({ 
@@ -46,15 +47,16 @@ export default function Sidebar({
   onToggleCollapse,
   reviewPendingCount = 0,
   postPendingCount = 0,
-  modPendingCount = 0
+  modPendingCount = 0,
+  kycPendingCount = 0
 }: SidebarProps) {
 
   const menuItems = [
     { id: 'dashboard', label: 'Bảng Điều Khiển', icon: LayoutDashboard },
-    { id: 'users', label: 'Quản Lý Người Dùng', icon: Users, badge: 'Đã cập nhật' },
+    { id: 'users', label: 'Quản Lý Người Dùng', icon: Users },
     { id: 'subjects', label: 'Quản Lý Môn Học', icon: BookOpen },
     { id: 'classes', label: 'Lớp Học Ghép Đôi', icon: TrendingUp },
-    { id: 'kyc', label: 'Kiểm Duyệt KYC', icon: ShieldCheck, badge: '3 Mới' },
+    { id: 'kyc', label: 'Kiểm Duyệt KYC', icon: ShieldCheck, badge: kycPendingCount > 0 ? `${kycPendingCount} Mới` : undefined },
     { id: 'tickets', label: 'Hỗ Trợ Người Dùng', icon: LifeBuoy },
     { id: 'posts', label: 'Quản lý bài đăng', icon: FileText, badge: postPendingCount > 0 ? postPendingCount : undefined, badgeColor: 'bg-amber-500 text-white' },
     { id: 'console-classes', label: 'Quản lý lớp học', icon: GraduationCap },

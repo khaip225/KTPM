@@ -2,6 +2,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TutorMatch.Application.Abstractions;
 using TutorMatch.Infrastructure.Shared.Modules;
+using TutorMatch.Infrastructure.Shared.Persistence;
+using TutorMatch.Modules.Profiles.Application;
+using TutorMatch.Modules.Profiles.Application.Events;
+using TutorMatch.Modules.Profiles.Application.Me;
+using TutorMatch.Modules.Profiles.Contracts;
+using TutorMatch.Modules.Profiles.Infrastructure;
 
 namespace TutorMatch.Modules.Profiles;
 
@@ -20,11 +26,23 @@ public sealed class ProfilesModule : IModule
 
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
-        // Handlers, validators, domain event handlers trong module.
         services.AddApplicationFromAssembly(typeof(ProfilesModule).Assembly);
 
-        // TODO (khi module có dữ liệu):
-        // services.AddModuleDbContext<ProfilesDbContext>(configuration, SchemaName);
-        // services.AddScoped<IProfilesModuleApi, ProfilesModuleApi>();
+        services.AddModuleDbContext<ProfilesDbContext>(configuration, SchemaName);
+        services.AddScoped<IProfilesUnitOfWork>(sp => sp.GetRequiredService<ProfilesDbContext>());
+        services.AddScoped<IUserProfileRepository, UserProfileRepository>();
+        services.AddScoped<ITutorProfileRepository, TutorProfileRepository>();
+        services.AddScoped<IStudentProfileRepository, StudentProfileRepository>();
+        services.AddScoped<IAdminProfileRepository, AdminProfileRepository>();
+        services.AddScoped<IKycDocumentRepository, KycDocumentRepository>();
+        services.AddScoped<IProfilesReadService, ProfilesReadService>();
+        services.AddScoped<ProfileProvisioner>();
+        services.AddScoped<SubjectValidator>();
+
+        // Contract công khai cho module khác
+        services.AddScoped<IProfilesModuleApi, ProfilesModuleApi>();
     }
+
+    public Task MigrateAsync(IServiceProvider services, CancellationToken cancellationToken) =>
+        services.MigrateDbContextAsync<ProfilesDbContext>(cancellationToken);
 }

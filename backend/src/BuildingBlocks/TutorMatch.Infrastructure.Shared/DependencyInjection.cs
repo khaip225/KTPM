@@ -4,6 +4,8 @@ using TutorMatch.Application.Abstractions;
 using TutorMatch.Application.Abstractions.Services;
 using TutorMatch.Infrastructure.Shared.Health;
 using TutorMatch.Infrastructure.Shared.Persistence.Interceptors;
+using TutorMatch.Infrastructure.Shared.Security;
+using TutorMatch.Infrastructure.Shared.Storage;
 using TutorMatch.Infrastructure.Shared.Services;
 
 namespace TutorMatch.Infrastructure.Shared;
@@ -24,6 +26,9 @@ public static class DependencyInjection
         // Interceptor scoped: mỗi request/DbContext có danh sách domain event chờ phát riêng.
         services.AddScoped<AuditableEntityInterceptor>();
         services.AddScoped<DomainEventsInterceptor>();
+
+        services.AddJwtAuthentication(configuration);
+        services.AddFileStorage(configuration);
 
         services.AddHealthChecks()
             .AddCheck<SqlServerHealthCheck>("sqlserver", tags: [ReadyTag]);

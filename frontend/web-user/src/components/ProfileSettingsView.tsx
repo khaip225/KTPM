@@ -3,17 +3,29 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { UserProfile } from '../types';
 import { User, BookOpen, Heart, Landmark, Lock, Moon, Globe, ShieldCheck, HelpCircle, LogOut, Verified, Star, CheckCircle, Save } from 'lucide-react';
 
 interface ProfileSettingsViewProps {
   profile: UserProfile;
-  onChangeProfile: (updated: UserProfile) => void;
+  /** Lưu lên server (PUT /me/profile + /me/student-profile). Ném lỗi nếu thất bại. */
+  onChangeProfile: (updated: UserProfile) => Promise<void>;
   onNavigateToView: (viewName: string) => void;
+  /** Tên các môn học lấy từ Catalog API. */
+  subjectOptions: string[];
+  onUploadAvatar: (file: File) => Promise<void>;
+  onLogout: () => void;
 }
 
-export default function ProfileSettingsView({ profile, onChangeProfile, onNavigateToView }: ProfileSettingsViewProps) {
+export default function ProfileSettingsView({
+  profile,
+  onChangeProfile,
+  onNavigateToView,
+  subjectOptions,
+  onUploadAvatar,
+  onLogout,
+}: ProfileSettingsViewProps) {
   const [activeTab, setActiveTab] = useState<'profile' | 'academic'>('profile');
   const [name, setName] = useState(profile.name);
   const [email, setEmail] = useState(profile.email);
@@ -22,13 +34,15 @@ export default function ProfileSettingsView({ profile, onChangeProfile, onNaviga
   const [target, setTarget] = useState(profile.target);
   const [parentName, setParentName] = useState(profile.parentName);
   const [parentPhone, setParentPhone] = useState(profile.parentPhone);
+  const [supportSubjects, setSupportSubjects] = useState<string[]>(profile.supportSubjects);
   const [darkMode, setDarkMode] = useState(false);
   const [saving, setSaving] = useState(false);
+  const avatarInput = useRef<HTMLInputElement>(null);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setSaving(true);
-    setTimeout(() => {
-      onChangeProfile({
+    try {
+      await onChangeProfile({
         ...profile,
         name,
         email,
@@ -36,21 +50,28 @@ export default function ProfileSettingsView({ profile, onChangeProfile, onNaviga
         budget,
         target,
         parentName,
-        parentPhone
+        parentPhone,
+        supportSubjects
       });
-      setSaving(false);
       alert('Đã cập nhật hồ sơ thông tin cá nhân và học tập thành công!');
-    }, 1000);
+    } catch (err) {
+      alert(`Không lưu được hồ sơ: ${(err as Error).message}`);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleToggleSubject = (subject: string) => {
-    const list = profile.supportSubjects.includes(subject)
-      ? profile.supportSubjects.filter(s => s !== subject)
-      : [...profile.supportSubjects, subject];
-    onChangeProfile({
-      ...profile,
-      supportSubjects: list
-    });
+    setSupportSubjects(list => list.includes(subject) ? list.filter(s => s !== subject) : [...list, subject]);
+  };
+
+  const handleAvatarChange = async (file?: File) => {
+    if (!file) return;
+    try {
+      await onUploadAvatar(file);
+    } catch (err) {
+      alert(`Không tải được ảnh: ${(err as Error).message}`);
+    }
   };
 
   return (
@@ -83,11 +104,26 @@ export default function ProfileSettingsView({ profile, onChangeProfile, onNaviga
         <div className="space-y-6">
           {/* Profile overview card */}
           <section className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col items-center text-center">
-            <div className="relative group">
+            <button
+              type="button"
+              onClick={() => avatarInput.current?.click()}
+              className="relative group"
+              title="Đổi ảnh đại diện"
+            >
               <div className="w-24 h-24 rounded-full border-4 border-blue-50 overflow-hidden shadow-md">
                 <img src={profile.avatar} alt={profile.name} className="w-full h-full object-cover" />
               </div>
-            </div>
+              <span className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-[10px] font-bold">
+                Đổi ảnh
+              </span>
+            </button>
+            <input
+              ref={avatarInput}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="hidden"
+              onChange={(e) => void handleAvatarChange(e.target.files?.[0])}
+            />
             <h2 className="font-display text-lg font-bold text-gray-900 mt-4">{profile.name}</h2>
             <p className="text-xs text-gray-500 mt-1">{profile.email}</p>
 
@@ -183,7 +219,7 @@ export default function ProfileSettingsView({ profile, onChangeProfile, onNaviga
                 </div>
                 <button
                   type="button"
-                  onClick={() => alert('Mật khẩu của bạn được quản lý bởi Google OAuth của hệ thống AI Studio.')}
+                  onClick={() => alert('API đổi mật khẩu đã có (POST /api/v1/auth/change-password); giao diện sẽ bổ sung ở phase sau.')}
                   className="text-xs text-gray-400 font-medium"
                 >
                   Xem
@@ -228,11 +264,11 @@ export default function ProfileSettingsView({ profile, onChangeProfile, onNaviga
           </div>
 
           {/* edit general contact profile info */}
-          <div class="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant/30 space-y-md">
-            <h3 class="font-h3 text-h3 text-on-surface">Cập nhật thông tin nhanh</h3>
-            <div class="space-y-md">
-              <div class="space-y-xs">
-                <label class="font-body-sm text-on-surface-variant block px-xs">Email liên hệ</label>
+          <div className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant/30 space-y-md">
+            <h3 className="font-h3 text-h3 text-on-surface">Cập nhật thông tin nhanh</h3>
+            <div className="space-y-md">
+              <div className="space-y-xs">
+                <label className="font-body-sm text-on-surface-variant block px-xs">Email liên hệ</label>
                 <input 
                   type="email" 
                   className="w-full px-md py-sm bg-white border border-outline-variant rounded-xl outline-none focus:border-primary focus:ring-4 focus:ring-primary-fixed/20 font-body-reg transition-all"
@@ -241,7 +277,7 @@ export default function ProfileSettingsView({ profile, onChangeProfile, onNaviga
                   disabled
                 />
               </div>
-              <div class="space-y-xs">
+              <div className="space-y-xs">
                 <label className="font-body-sm text-on-surface-variant block px-xs">Tên hiển thị</label>
                 <input 
                   type="text" 
@@ -295,10 +331,7 @@ export default function ProfileSettingsView({ profile, onChangeProfile, onNaviga
 
           {/* Logout button */}
           <button
-            onClick={() => {
-              alert('Đã đăng xuất khỏi phiên làm việc thành công!');
-              onNavigateToView('home');
-            }}
+            onClick={onLogout}
             className="w-full bg-red-50 hover:bg-red-100 text-red-700 py-3.5 rounded-xl border border-red-100 transition-all font-bold text-sm tracking-wide flex items-center justify-center gap-2 active:scale-95"
           >
             <LogOut className="w-4 h-4" />
@@ -363,8 +396,8 @@ export default function ProfileSettingsView({ profile, onChangeProfile, onNaviga
             <div className="space-y-2">
               <label className="block text-xs font-semibold text-gray-500 px-1">Môn học cần hỗ trợ</label>
               <div className="flex flex-wrap gap-1.5">
-                {['Toán', 'Anh Văn', 'Lý', 'Hóa', 'Văn', 'Sinh'].map((sub) => {
-                  const isActive = profile.supportSubjects.includes(sub);
+                {subjectOptions.map((sub) => {
+                  const isActive = supportSubjects.includes(sub);
                   return (
                     <button
                       key={sub}

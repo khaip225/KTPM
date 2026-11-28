@@ -61,6 +61,30 @@ public static class ModuleExtensions
         return endpoints;
     }
 
+    /// <summary>
+    /// Khởi tạo dữ liệu khi app khởi động: migrate TẤT CẢ module trước, sau đó mới seed
+    /// (seed của module này có thể phát event mà module khác xử lý → bảng của module kia phải có sẵn).
+    /// </summary>
+    public static async Task InitializeModulesAsync(
+        this IServiceProvider services, IEnumerable<IModule> modules, bool seed, CancellationToken cancellationToken = default)
+    {
+        var moduleList = modules.ToList();
+
+        await using (var scope = services.CreateAsyncScope())
+        {
+            foreach (var module in moduleList)
+                await module.MigrateAsync(scope.ServiceProvider, cancellationToken);
+        }
+
+        if (!seed) return;
+
+        foreach (var module in moduleList)
+        {
+            await using var scope = services.CreateAsyncScope();
+            await module.SeedAsync(scope.ServiceProvider, cancellationToken);
+        }
+    }
+
     /// <summary>Giống ControllerFeatureProvider mặc định nhưng chấp nhận cả class internal.</summary>
     private sealed class InternalControllerFeatureProvider : ControllerFeatureProvider
     {

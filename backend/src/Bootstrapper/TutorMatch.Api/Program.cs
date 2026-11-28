@@ -14,7 +14,7 @@ builder.Host.UseSerilog((context, services, logger) => logger
     .ReadFrom.Services(services)
     .Enrich.FromLogContext());
 
-// ---------- Composition Root: hạ tầng chung + từng module ----------
+// ---------- Composition Root: hạ tầng chung (DI, JWT, storage...) + từng module ----------
 var modules = ModuleCatalog.All;
 
 builder.Services.AddSharedInfrastructure(builder.Configuration);
@@ -24,14 +24,18 @@ builder.Services
     .AddControllers()
     .AddModuleControllers(modules);
 
-// ---------- API docs (OpenAPI + Scalar UI) ----------
-builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
+// ---------- API docs (OpenAPI + Scalar UI, có nút Authorize để dán JWT) ----------
+builder.Services.AddOpenApi(options =>
 {
-    document.Info.Title = "TutorMatch API";
-    document.Info.Version = "v1";
-    document.Info.Description = "Hệ thống Quản lý Gia sư & Học viên Thông minh — Modular Monolith, ASP.NET Core 10.";
-    return Task.CompletedTask;
-}));
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Info.Title = "TutorMatch API";
+        document.Info.Version = "v1";
+        document.Info.Description = "Hệ thống Quản lý Gia sư & Học viên Thông minh — Modular Monolith, ASP.NET Core 10.";
+        return Task.CompletedTask;
+    });
+    options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+});
 
 // ---------- Lỗi → ProblemDetails ----------
 builder.Services.AddProblemDetails();
@@ -47,6 +51,12 @@ builder.Services.AddCors(options => options.AddPolicy(FrontendCorsPolicy, policy
     .AllowCredentials()));
 
 var app = builder.Build();
+
+// ---------- Khởi tạo DB: migrate mọi module, rồi seed dữ liệu mẫu ----------
+if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
+{
+    await app.Services.InitializeModulesAsync(modules, seed: app.Configuration.GetValue("Seed:Enabled", false));
+}
 
 // ---------- HTTP pipeline ----------
 app.UseExceptionHandler();
@@ -64,7 +74,10 @@ else
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();                 // /uploads/... (ảnh đại diện, tài liệu khi dùng LocalFileStorage)
 app.UseCors(FrontendCorsPolicy);
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

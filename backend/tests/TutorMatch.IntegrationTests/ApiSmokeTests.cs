@@ -1,11 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace TutorMatch.IntegrationTests;
 
 /// <summary>Khởi động toàn bộ host trong bộ nhớ và gọi thử các endpoint nền tảng.</summary>
-public class ApiSmokeTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+[Collection(ApiCollection.Name)]
+public class ApiSmokeTests(TutorMatchApiFactory factory)
 {
     private readonly HttpClient _client = factory.CreateClient();
 
@@ -16,6 +16,14 @@ public class ApiSmokeTests(WebApplicationFactory<Program> factory) : IClassFixtu
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await response.Content.ReadAsStringAsync()).ShouldBe("Healthy");
+    }
+
+    [Fact]
+    public async Task Health_Readiness_ConnectsToSqlServer()
+    {
+        var response = await _client.GetAsync("/health/ready");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -30,12 +38,14 @@ public class ApiSmokeTests(WebApplicationFactory<Program> factory) : IClassFixtu
     }
 
     [Fact]
-    public async Task OpenApiDocument_IsServed_InDevelopment()
+    public async Task OpenApiDocument_IsServed_WithBearerScheme()
     {
         var response = await _client.GetAsync("/openapi/v1.json");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await response.Content.ReadAsStringAsync()).ShouldContain("TutorMatch API");
+        var json = await response.Content.ReadAsStringAsync();
+        json.ShouldContain("TutorMatch API");
+        json.ShouldContain("bearer");
     }
 
     [Fact]

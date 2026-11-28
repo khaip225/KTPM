@@ -5,5 +5,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuildingBlocks\TutorMatch.Infrastructure.Shared\TutorMatch.Infrastructure.Shared.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\TutorMatch.Modules.Identity\TutorMatch.Modules.Identity.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Profiles\TutorMatch.Modules.Profiles\TutorMatch.Modules.Profiles.csproj" />
   </ItemGroup>
 </Project>
