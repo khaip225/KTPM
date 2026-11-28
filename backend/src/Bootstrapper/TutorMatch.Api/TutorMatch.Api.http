@@ -1,0 +1,15 @@
+### Chạy thử ngay trong Visual Studio: bấm "Send request" phía trên mỗi request
+@host = https://localhost:7001
+
+### Liveness
+GET {{host}}/health
+
+### Readiness (kiểm tra kết nối SQL Server LocalDB)
+GET {{host}}/health/ready
+
+### Thông tin hệ thống + danh sách module đã nạp
+GET {{host}}/api/v1/system/info
+Accept: application/json
+
+### OpenAPI document
+GET {{host}}/openapi/v1.json

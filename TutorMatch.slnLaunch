@@ -1,0 +1,34 @@
+[
+  {
+    "Name": "Full stack (API + Admin + User)",
+    "Projects": [
+      {
+        "Path": "backend\\src\\Bootstrapper\\TutorMatch.Api\\TutorMatch.Api.csproj",
+        "Action": "Start",
+        "DebugTarget": "https"
+      },
+      {
+        "Path": "frontend\\web-admin\\web-admin.esproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "frontend\\web-user\\web-user.esproj",
+        "Action": "Start"
+      }
+    ]
+  },
+  {
+    "Name": "API + User",
+    "Projects": [
+      {
+        "Path": "backend\\src\\Bootstrapper\\TutorMatch.Api\\TutorMatch.Api.csproj",
+        "Action": "Start",
+        "DebugTarget": "https"
+      },
+      {
+        "Path": "frontend\\web-user\\web-user.esproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]

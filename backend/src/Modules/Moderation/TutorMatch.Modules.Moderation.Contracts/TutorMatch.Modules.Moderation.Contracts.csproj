@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Public contract của module Moderation: interface + DTO + integration event mà module khác được phép dùng -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\TutorMatch.Application.Abstractions\TutorMatch.Application.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

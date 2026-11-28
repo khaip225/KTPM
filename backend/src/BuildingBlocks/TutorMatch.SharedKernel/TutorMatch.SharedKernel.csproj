@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lõi domain dùng chung: KHÔNG phụ thuộc framework nào -->
+</Project>

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Composition Root: host duy nhất, nạp tất cả module -->
+  <PropertyGroup>
+    <UserSecretsId>tutormatch-api-dev</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="Serilog.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\TutorMatch.Infrastructure.Shared\TutorMatch.Infrastructure.Shared.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\TutorMatch.Modules.Identity\TutorMatch.Modules.Identity.csproj" />
+    <ProjectReference Include="..\..\Modules\Profiles\TutorMatch.Modules.Profiles\TutorMatch.Modules.Profiles.csproj" />
+    <ProjectReference Include="..\..\Modules\Catalog\TutorMatch.Modules.Catalog\TutorMatch.Modules.Catalog.csproj" />
+    <ProjectReference Include="..\..\Modules\Matching\TutorMatch.Modules.Matching\TutorMatch.Modules.Matching.csproj" />
+    <ProjectReference Include="..\..\Modules\Classroom\TutorMatch.Modules.Classroom\TutorMatch.Modules.Classroom.csproj" />
+    <ProjectReference Include="..\..\Modules\Billing\TutorMatch.Modules.Billing\TutorMatch.Modules.Billing.csproj" />
+    <ProjectReference Include="..\..\Modules\Reviews\TutorMatch.Modules.Reviews\TutorMatch.Modules.Reviews.csproj" />
+    <ProjectReference Include="..\..\Modules\Chat\TutorMatch.Modules.Chat\TutorMatch.Modules.Chat.csproj" />
+    <ProjectReference Include="..\..\Modules\Notification\TutorMatch.Modules.Notification\TutorMatch.Modules.Notification.csproj" />
+    <ProjectReference Include="..\..\Modules\Moderation\TutorMatch.Modules.Moderation\TutorMatch.Modules.Moderation.csproj" />
+    <ProjectReference Include="..\..\Modules\Support\TutorMatch.Modules.Support\TutorMatch.Modules.Support.csproj" />
+    <ProjectReference Include="..\..\Modules\Analytics\TutorMatch.Modules.Analytics\TutorMatch.Modules.Analytics.csproj" />
+  </ItemGroup>
+</Project>

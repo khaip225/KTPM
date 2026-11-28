@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Module Profiles: Domain / Application / Infrastructure / Api (tách bằng folder, class để internal) -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\TutorMatch.Infrastructure.Shared\TutorMatch.Infrastructure.Shared.csproj" />
+    <ProjectReference Include="..\TutorMatch.Modules.Profiles.Contracts\TutorMatch.Modules.Profiles.Contracts.csproj" />
+  </ItemGroup>
+</Project>

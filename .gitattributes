@@ -1,0 +1,32 @@
+# Chuẩn hoá xuống dòng: lưu LF trong repo, checkout theo hệ điều hành
+* text=auto
+
+# Script shell/Gradle phải giữ LF (chạy trên Linux/CI), script Windows giữ CRLF
+*.sh        text eol=lf
+gradlew     text eol=lf
+*.bat       text eol=crlf
+*.cmd       text eol=crlf
+*.ps1       text eol=crlf
+
+# Solution / project Visual Studio
+*.sln       text eol=crlf
+*.slnx      text eol=crlf
+*.csproj    text eol=crlf
+*.esproj    text eol=crlf
+
+# File nhị phân — không diff/merge dạng text
+*.docx      binary
+*.pdf       binary
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.gif       binary
+*.ico       binary
+*.jar       binary
+*.woff      binary
+*.woff2     binary
+
+# Lock file sinh tự động — thu gọn diff trên GitHub
+package-lock.json linguist-generated=true -diff
+**/Migrations/*.Designer.cs linguist-generated=true
+**/Migrations/*ModelSnapshot.cs linguist-generated=true

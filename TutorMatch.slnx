@@ -1,0 +1,70 @@
+<Solution>
+  <Folder Name="/backend/" />
+  <Folder Name="/backend/src/" />
+  <Folder Name="/backend/src/Bootstrapper/">
+    <Project Path="backend/src/Bootstrapper/TutorMatch.Api/TutorMatch.Api.csproj" />
+  </Folder>
+  <Folder Name="/backend/src/BuildingBlocks/">
+    <Project Path="backend/src/BuildingBlocks/TutorMatch.Application.Abstractions/TutorMatch.Application.Abstractions.csproj" />
+    <Project Path="backend/src/BuildingBlocks/TutorMatch.Infrastructure.Shared/TutorMatch.Infrastructure.Shared.csproj" />
+    <Project Path="backend/src/BuildingBlocks/TutorMatch.SharedKernel/TutorMatch.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/backend/src/Modules/" />
+  <Folder Name="/backend/src/Modules/Analytics/">
+    <Project Path="backend/src/Modules/Analytics/TutorMatch.Modules.Analytics.Contracts/TutorMatch.Modules.Analytics.Contracts.csproj" />
+    <Project Path="backend/src/Modules/Analytics/TutorMatch.Modules.Analytics/TutorMatch.Modules.Analytics.csproj" />
+  </Folder>
+  <Folder Name="/backend/src/Modules/Billing/">
+    <Project Path="backend/src/Modules/Billing/TutorMatch.Modules.Billing.Contracts/TutorMatch.Modules.Billing.Contracts.csproj" />
+    <Project Path="backend/src/Modules/Billing/TutorMatch.Modules.Billing/TutorMatch.Modules.Billing.csproj" />
+  </Folder>
+  <Folder Name="/backend/src/Modules/Catalog/">
+    <Project Path="backend/src/Modules/Catalog/TutorMatch.Modules.Catalog.Contracts/TutorMatch.Modules.Catalog.Contracts.csproj" />
+    <Project Path="backend/src/Modules/Catalog/TutorMatch.Modules.Catalog/TutorMatch.Modules.Catalog.csproj" />
+  </Folder>
+  <Folder Name="/backend/src/Modules/Chat/">
+    <Project Path="backend/src/Modules/Chat/TutorMatch.Modules.Chat.Contracts/TutorMatch.Modules.Chat.Contracts.csproj" />
+    <Project Path="backend/src/Modules/Chat/TutorMatch.Modules.Chat/TutorMatch.Modules.Chat.csproj" />
+  </Folder>
+  <Folder Name="/backend/src/Modules/Classroom/">
+    <Project Path="backend/src/Modules/Classroom/TutorMatch.Modules.Classroom.Contracts/TutorMatch.Modules.Classroom.Contracts.csproj" />
+    <Project Path="backend/src/Modules/Classroom/TutorMatch.Modules.Classroom/TutorMatch.Modules.Classroom.csproj" />
+  </Folder>
+  <Folder Name="/backend/src/Modules/Identity/">
+    <Project Path="backend/src/Modules/Identity/TutorMatch.Modules.Identity.Contracts/TutorMatch.Modules.Identity.Contracts.csproj" />
+    <Project Path="backend/src/Modules/Identity/TutorMatch.Modules.Identity/TutorMatch.Modules.Identity.csproj" />
+  </Folder>
+  <Folder Name="/backend/src/Modules/Matching/">
+    <Project Path="backend/src/Modules/Matching/TutorMatch.Modules.Matching.Contracts/TutorMatch.Modules.Matching.Contracts.csproj" />
+    <Project Path="backend/src/Modules/Matching/TutorMatch.Modules.Matching/TutorMatch.Modules.Matching.csproj" />
+  </Folder>
+  <Folder Name="/backend/src/Modules/Moderation/">
+    <Project Path="backend/src/Modules/Moderation/TutorMatch.Modules.Moderation.Contracts/TutorMatch.Modules.Moderation.Contracts.csproj" />
+    <Project Path="backend/src/Modules/Moderation/TutorMatch.Modules.Moderation/TutorMatch.Modules.Moderation.csproj" />
+  </Folder>
+  <Folder Name="/backend/src/Modules/Notification/">
+    <Project Path="backend/src/Modules/Notification/TutorMatch.Modules.Notification.Contracts/TutorMatch.Modules.Notification.Contracts.csproj" />
+    <Project Path="backend/src/Modules/Notification/TutorMatch.Modules.Notification/TutorMatch.Modules.Notification.csproj" />
+  </Folder>
+  <Folder Name="/backend/src/Modules/Profiles/">
+    <Project Path="backend/src/Modules/Profiles/TutorMatch.Modules.Profiles.Contracts/TutorMatch.Modules.Profiles.Contracts.csproj" />
+    <Project Path="backend/src/Modules/Profiles/TutorMatch.Modules.Profiles/TutorMatch.Modules.Profiles.csproj" />
+  </Folder>
+  <Folder Name="/backend/src/Modules/Reviews/">
+    <Project Path="backend/src/Modules/Reviews/TutorMatch.Modules.Reviews.Contracts/TutorMatch.Modules.Reviews.Contracts.csproj" />
+    <Project Path="backend/src/Modules/Reviews/TutorMatch.Modules.Reviews/TutorMatch.Modules.Reviews.csproj" />
+  </Folder>
+  <Folder Name="/backend/src/Modules/Support/">
+    <Project Path="backend/src/Modules/Support/TutorMatch.Modules.Support.Contracts/TutorMatch.Modules.Support.Contracts.csproj" />
+    <Project Path="backend/src/Modules/Support/TutorMatch.Modules.Support/TutorMatch.Modules.Support.csproj" />
+  </Folder>
+  <Folder Name="/backend/tests/">
+    <Project Path="backend/tests/TutorMatch.ArchitectureTests/TutorMatch.ArchitectureTests.csproj" />
+    <Project Path="backend/tests/TutorMatch.IntegrationTests/TutorMatch.IntegrationTests.csproj" />
+    <Project Path="backend/tests/TutorMatch.UnitTests/TutorMatch.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/frontend/">
+    <Project Path="frontend/web-admin/web-admin.esproj" />
+    <Project Path="frontend/web-user/web-user.esproj" />
+  </Folder>
+</Solution>

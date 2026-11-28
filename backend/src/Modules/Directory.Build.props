@@ -1,0 +1,9 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <!-- Nội bộ module để 'internal'; chỉ test project được nhìn thấy -->
+  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('.Contracts'))">
+    <InternalsVisibleTo Include="TutorMatch.UnitTests" />
+    <InternalsVisibleTo Include="TutorMatch.IntegrationTests" />
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
+</Project>
