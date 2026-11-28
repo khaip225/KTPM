@@ -39,7 +39,7 @@
 - → **Bao phủ gần đủ nghiệp vụ Admin** trong SRS.
 
 ### 1.3 `tutor-connection-web-user`
-- Cùng stack + **Capacitor (Android)**. `App.tsx` 1.489 dòng, điều hướng bằng `activeView`, data mock trong `data.ts` + `localStorage`.
+- Cùng stack (repo gốc có kèm Capacitor/Android — **đã gỡ**, phạm vi SRS chỉ là web). `App.tsx` 1.489 dòng, điều hướng bằng `activeView`, data mock trong `data.ts` + `localStorage`.
 - Màn hình có sẵn (góc nhìn **Học viên**): Trang chủ/tìm gia sư + bộ lọc, chi tiết gia sư, đặt lịch (BookingModal), học thử (TrialConfirmationModal), bài đăng của tôi + tạo bài đăng, chat, thông báo, hồ sơ & lịch rảnh, chi tiết lớp, đánh giá gia sư (4 tiêu chí), gửi hỗ trợ.
 - **Thiếu hoàn toàn cổng Gia sư**: dashboard gia sư, duyệt/ứng tuyển bài đăng, quản lý lớp & lịch dạy, học phí, hoa hồng, upload KYC, hồ sơ giảng dạy. Không có màn đăng ký/đăng nhập/OTP.
 
@@ -85,7 +85,7 @@
 | 6 | **Billing** | FR-PAY, FR-COM, ví | payments, commissions, wallets, wallet_transactions |
 | 7 | **Reviews** | FR-RATE | reviews, review_reports |
 | 8 | **Chat** | FR-CHAT, BR-01 | chat_rooms, chat_members, chat_messages |
-| 9 | **Notification** | FR-NOTI | notifications, notification_campaigns, device_tokens |
+| 9 | **Notification** | FR-NOTI | notifications, notification_campaigns, push_subscriptions |
 | 10 | **Moderation** | FR-MOD | moderation_items |
 | 11 | **Support** | FR-TICKET | support_tickets, ticket_messages |
 | 12 | **Analytics** | FR-DASH, AI insights, system_logs | system_logs (+ đọc dữ liệu qua read-model/view) |
@@ -102,7 +102,7 @@
 flowchart LR
     subgraph Clients["CLIENT TIER"]
         A["🖥️ web-admin<br/>React 19 + Vite<br/>(Admin)"]
-        U["📱 web-user<br/>React 19 + Vite + Capacitor<br/>(Học viên / Gia sư)"]
+        U["🌐 web-user<br/>React 19 + Vite<br/>(Học viên / Gia sư)"]
     end
 
     subgraph Server["SERVER TIER — TutorMatch.Api (ASP.NET Core 10, Modular Monolith)"]
@@ -132,7 +132,7 @@ flowchart LR
         CL["Cloudinary<br/>ảnh, file, KYC"]
         FB["Firebase Phone Auth / Zalo ZNS<br/>OTP SMS"]
         SMTP["SMTP / SendGrid<br/>Email OTP & noti"]
-        FCM["Firebase Cloud Messaging<br/>Push"]
+        WP["Web Push (VAPID)<br/>thông báo trình duyệt"]
         AI["Gemini API<br/>AI insights, sentiment"]
     end
 
@@ -142,7 +142,7 @@ flowchart LR
     U -- "WebSocket (SignalR)" --> HUB
     Modules --> DB
     Modules --> CACHE
-    Modules -- "Adapter" --> CL & FB & SMTP & FCM & AI
+    Modules -- "Adapter" --> CL & FB & SMTP & WP & AI
 ```
 
 ### 3.2 Cấu trúc bên trong 1 module (Clean Architecture)
@@ -173,7 +173,7 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    Browser["Trình duyệt / App Android"] -->|443| RP["Nginx / IIS (reverse proxy, HTTPS)"]
+    Browser["Trình duyệt (desktop / mobile, responsive)"] -->|443| RP["Nginx / IIS (reverse proxy, HTTPS)"]
     RP -->|"/admin"| FA["Static files web-admin (dist)"]
     RP -->|"/"| FU["Static files web-user (dist)"]
     RP -->|"/api, /hubs"| API["TutorMatch.Api (Kestrel)<br/>có thể chạy N instance"]
@@ -264,7 +264,7 @@ sequenceDiagram
 | `billing` | payments, commissions, wallets, wallet_transactions |
 | `review` | reviews, review_reports |
 | `chat` | chat_rooms, chat_members, chat_messages (sửa tên bảng 5.20) |
-| `notification` | notifications, notification_campaigns*, device_tokens* |
+| `notification` | notifications, notification_campaigns*, push_subscriptions* |
 | `moderation` | moderation_items* |
 | `support` | support_tickets, ticket_messages |
 | `analytics` | system_logs |
@@ -297,7 +297,7 @@ sequenceDiagram
 | `chat_rooms` | + `class_id` (nullable), `last_message_at` | Mở khóa SĐT khi class ACTIVE; sắp xếp danh sách chat |
 | `notifications` | type thêm `REVIEW`, `KYC`, `TICKET`, `COMMISSION`; + `campaign_id`, `link`, `read_at` | FR-NOTI-04, FR-TICKET-04 |
 | `notification_campaigns` (mới) | sender, title, content, audience (ALL/TUTORS/STUDENTS/CLASS), class_id, total, read_count | FR-NOTI-02/03, màn NotificationManagement (readCount/total) |
-| `device_tokens` (mới) | user_id, fcm_token, platform | Push (Capacitor Android) |
+| `push_subscriptions` (mới) | user_id, endpoint, p256dh, auth, user_agent | Web Push trên trình duyệt (FR-NOTI-01 "Push") |
 | `moderation_items` (mới) | target_type (POST/BIO/REVIEW/MESSAGE), target_id, content_snapshot, flag_reasons (JSON), highlight_words, risk_score, status, reviewed_by | FR-MOD-04, màn ContentModeration |
 | `support_tickets` | + `category`, `priority` (LOW/MEDIUM/HIGH), `assigned_admin_id` | FR-TICKET-02, FE có priority |
 | `outbox_messages` (mới) | id (GUID), type, payload (JSON), occurred_at, processed_at, error | Outbox pattern |
@@ -487,7 +487,7 @@ src/
   7. Học phí: chọn ngày thu, xác nhận đã nhận; Hoa hồng: số tiền & trạng thái.
   8. Thông báo nội bộ lớp (gửi cho học sinh của mình).
 - Tách `App.tsx` (1.489 dòng) thành `pages/student/*`, `pages/tutor/*`, `pages/shared/*` với layout theo role.
-- Capacitor Android giữ lại: build `dist` → `npx cap sync`; push dùng FCM qua `device_tokens`.
+- **Chỉ web, không app mobile** (đúng phạm vi SRS). "Mobile-first" (NFR 4.5) = giao diện responsive trên trình duyệt điện thoại. "Push" = Web Push: Service Worker + Notification API, backend gửi bằng chuẩn VAPID (thư viện `WebPush`), đăng ký lưu ở `push_subscriptions`.
 
 ### 7.5 Môi trường phát triển — Visual Studio 2026
 
