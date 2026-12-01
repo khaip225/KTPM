@@ -2,6 +2,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TutorMatch.Application.Abstractions;
 using TutorMatch.Application.Abstractions.Services;
+using TutorMatch.Infrastructure.Shared.Ai;
+using TutorMatch.Infrastructure.Shared.BackgroundJobs;
 using TutorMatch.Infrastructure.Shared.Health;
 using TutorMatch.Infrastructure.Shared.Persistence.Interceptors;
 using TutorMatch.Infrastructure.Shared.Security;
@@ -22,6 +24,11 @@ public static class DependencyInjection
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        services.AddScoped<IRequestContext, HttpRequestContext>();
+
+        // SignalR (Chat, Notification realtime) — định danh người nhận bằng claim "sub" của JWT.
+        services.AddSignalR();
+        services.AddSingleton<Microsoft.AspNetCore.SignalR.IUserIdProvider, SubClaimUserIdProvider>();
 
         // Interceptor scoped: mỗi request/DbContext có danh sách domain event chờ phát riêng.
         services.AddScoped<AuditableEntityInterceptor>();
@@ -29,6 +36,8 @@ public static class DependencyInjection
 
         services.AddJwtAuthentication(configuration);
         services.AddFileStorage(configuration);
+        services.AddBackgroundJobs(configuration);
+        services.AddAiTextGenerator(configuration);
 
         services.AddHealthChecks()
             .AddCheck<SqlServerHealthCheck>("sqlserver", tags: [ReadyTag]);

@@ -3,6 +3,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\TutorMatch.Infrastructure.Shared\TutorMatch.Infrastructure.Shared.csproj" />
     <ProjectReference Include="..\TutorMatch.Modules.Profiles.Contracts\TutorMatch.Modules.Profiles.Contracts.csproj" />
+    <ProjectReference Include="..\..\Reviews\TutorMatch.Modules.Reviews.Contracts\TutorMatch.Modules.Reviews.Contracts.csproj" />
+    <ProjectReference Include="..\..\Moderation\TutorMatch.Modules.Moderation.Contracts\TutorMatch.Modules.Moderation.Contracts.csproj" />
     <ProjectReference Include="..\..\Identity\TutorMatch.Modules.Identity.Contracts\TutorMatch.Modules.Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\Catalog\TutorMatch.Modules.Catalog.Contracts\TutorMatch.Modules.Catalog.Contracts.csproj" />
   </ItemGroup>

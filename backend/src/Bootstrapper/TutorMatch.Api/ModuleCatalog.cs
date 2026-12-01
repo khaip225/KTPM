@@ -22,9 +22,10 @@ public static class ModuleCatalog
 {
     public static IReadOnlyList<IModule> All { get; } =
     [
+        // Thứ tự = thứ tự seed dữ liệu: Profiles cần môn học của Catalog.
         new IdentityModule(),
-        new ProfilesModule(),
         new CatalogModule(),
+        new ProfilesModule(),
         new MatchingModule(),
         new ClassroomModule(),
         new BillingModule(),

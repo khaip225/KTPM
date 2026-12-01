@@ -24,7 +24,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/verify-otp" element={<VerifyOtpPage />} />
             <Route
-              path="/"
+              path="/*"
               element={
                 <ProtectedRoute roles={['STUDENT', 'TUTOR']}>
                   <App />

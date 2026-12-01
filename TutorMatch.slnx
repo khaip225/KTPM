@@ -64,7 +64,13 @@
     <Project Path="backend/tests/TutorMatch.UnitTests/TutorMatch.UnitTests.csproj" />
   </Folder>
   <Folder Name="/frontend/">
-    <Project Path="frontend/web-admin/web-admin.esproj" />
-    <Project Path="frontend/web-user/web-user.esproj" />
+    <Project Path="frontend/web-admin/web-admin.esproj">
+      <Build />
+      <Deploy />
+    </Project>
+    <Project Path="frontend/web-user/web-user.esproj">
+      <Build />
+      <Deploy />
+    </Project>
   </Folder>
 </Solution>

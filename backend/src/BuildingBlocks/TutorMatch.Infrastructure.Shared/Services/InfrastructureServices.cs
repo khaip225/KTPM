@@ -4,6 +4,11 @@ using TutorMatch.Infrastructure.Shared.Security;
 
 namespace TutorMatch.Infrastructure.Shared.Services;
 
+internal sealed class HttpRequestContext(IHttpContextAccessor httpContextAccessor) : IRequestContext
+{
+    public string? IpAddress => httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
+}
+
 internal sealed class SystemDateTimeProvider : IDateTimeProvider
 {
     public DateTime UtcNow => DateTime.UtcNow;

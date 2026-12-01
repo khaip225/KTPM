@@ -6,7 +6,8 @@ import {
   CheckSquare, 
   TrendingUp, 
   ShieldCheck, 
-  Settings, 
+  Settings,
+  ScrollText,
   LifeBuoy, 
   LogOut,
   ChevronLeft,
@@ -55,7 +56,6 @@ export default function Sidebar({
     { id: 'dashboard', label: 'Bảng Điều Khiển', icon: LayoutDashboard },
     { id: 'users', label: 'Quản Lý Người Dùng', icon: Users },
     { id: 'subjects', label: 'Quản Lý Môn Học', icon: BookOpen },
-    { id: 'classes', label: 'Lớp Học Ghép Đôi', icon: TrendingUp },
     { id: 'kyc', label: 'Kiểm Duyệt KYC', icon: ShieldCheck, badge: kycPendingCount > 0 ? `${kycPendingCount} Mới` : undefined },
     { id: 'tickets', label: 'Hỗ Trợ Người Dùng', icon: LifeBuoy },
     { id: 'posts', label: 'Quản lý bài đăng', icon: FileText, badge: postPendingCount > 0 ? postPendingCount : undefined, badgeColor: 'bg-amber-500 text-white' },
@@ -66,6 +66,7 @@ export default function Sidebar({
     { id: 'notifications', label: 'Quản lý thông báo', icon: BellRing },
     { id: 'console-reports', label: 'Báo cáo & Thống kê', icon: BarChart3 },
     { id: 'reports', label: 'Báo Cáo AI Insights', icon: Maximize2 },
+    { id: 'logs', label: 'Nhật Ký Hệ Thống', icon: ScrollText },
     { id: 'settings', label: 'Cài Đặt Hệ Thống', icon: Settings },
   ];
 

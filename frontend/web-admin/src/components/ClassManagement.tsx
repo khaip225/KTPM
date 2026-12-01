@@ -18,10 +18,12 @@ import {
 interface ClassManagementProps {
   classes: TutorClass[];
   setClasses: React.Dispatch<React.SetStateAction<TutorClass[]>>;
+  /** Dữ liệu thật từ API: admin chỉ xem, không đổi trạng thái lớp. */
+  readOnly?: boolean;
   searchQuery: string;
 }
 
-export default function ClassManagement({ classes, setClasses, searchQuery }: ClassManagementProps) {
+export default function ClassManagement({ classes, setClasses, searchQuery, readOnly }: ClassManagementProps) {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [dateRange, setDateRange] = useState('01/01/2024 - 31/12/2024');
   const [selectedClass, setSelectedClass] = useState<TutorClass | null>(null);
@@ -43,6 +45,11 @@ export default function ClassManagement({ classes, setClasses, searchQuery }: Cl
   }, [classes, searchQuery, statusFilter]);
 
   const handleStatusChange = (id: string, newStatus: TutorClass['status']) => {
+    if (readOnly) {
+      // Dữ liệu thật: trạng thái lớp do gia sư/học viên thay đổi theo vòng đời (State pattern ở backend).
+      triggerToast('Trạng thái lớp do gia sư/học viên thao tác (xác nhận học chính thức, huỷ, kết thúc) — admin chỉ theo dõi.');
+      return;
+    }
     setClasses(prev => prev.map(cls => {
       if (cls.id === id) {
         return { ...cls, status: newStatus };

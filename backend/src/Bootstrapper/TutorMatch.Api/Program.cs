@@ -4,6 +4,7 @@ using Serilog;
 using TutorMatch.Api;
 using TutorMatch.Api.Infrastructure;
 using TutorMatch.Infrastructure.Shared;
+using TutorMatch.Infrastructure.Shared.BackgroundJobs;
 using TutorMatch.Infrastructure.Shared.Modules;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -57,6 +58,9 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
 {
     await app.Services.InitializeModulesAsync(modules, seed: app.Configuration.GetValue("Seed:Enabled", false));
 }
+
+// ---------- Job định kỳ (Hangfire): nhắc lịch học, đóng bài đăng hết hạn... ----------
+app.UseBackgroundJobs();
 
 // ---------- HTTP pipeline ----------
 app.UseExceptionHandler();

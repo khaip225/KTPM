@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TutorMatch.Modules.Catalog.Contracts;
+using TutorMatch.Application.Abstractions.Services;
+using TutorMatch.Modules.Identity.Contracts;
 using TutorMatch.Modules.Profiles.Application;
 using TutorMatch.Modules.Profiles.Application.Kyc;
 using TutorMatch.Modules.Profiles.Contracts;
@@ -145,4 +147,109 @@ internal sealed class ProfilesModuleApi(ProfilesDbContext db) : IProfilesModuleA
 
     public Task<bool> IsTutorKycVerifiedAsync(long userId, CancellationToken cancellationToken = default) =>
         db.TutorProfiles.AsNoTracking().AnyAsync(t => t.UserId == userId && t.IsKycVerified, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<long, UserSummary>> GetUsersAsync(
+        IReadOnlyCollection<long> userIds, CancellationToken cancellationToken = default)
+    {
+        if (userIds.Count == 0) return new Dictionary<long, UserSummary>();
+
+        var ids = userIds.Distinct().ToList();
+        // IgnoreQueryFilters: lớp học cũ vẫn hiển thị được tên người dùng đã bị xoá mềm.
+        return await db.Users.IgnoreQueryFilters().AsNoTracking()
+            .Where(u => ids.Contains(u.Id))
+            .Select(u => new UserSummary(u.Id, u.FullName, u.AvatarUrl, u.Role))
+            .ToDictionaryAsync(u => u.Id, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<TutorCandidate>> SearchTutorsAsync(
+        TutorSearchCriteria criteria, CancellationToken cancellationToken = default)
+    {
+        TeachingMode? mode = Enum.TryParse<TeachingMode>(criteria.TeachingMode, true, out var parsed) ? parsed : null;
+        var spec = TutorSpecs.Build(criteria.SubjectId, criteria.MinFee, criteria.MaxFee, criteria.MinRating,
+            criteria.MinExperienceYears, mode, criteria.OnlyKycVerified);
+
+        var users = db.Users.AsNoTracking().Where(u => u.AccountStatus == AccountStatuses.Active);
+        if (Enum.TryParse<Gender>(criteria.Gender, true, out var gender))
+            users = users.Where(u => u.Gender == gender);
+        if (!string.IsNullOrWhiteSpace(criteria.Keyword))
+        {
+            var keyword = criteria.Keyword.Trim();
+            users = users.Where(u => u.FullName.Contains(keyword) || (u.Bio != null && u.Bio.Contains(keyword)));
+        }
+
+        var rows = await (
+                from t in db.TutorProfiles.AsNoTracking().Where(spec.ToExpression())
+                join u in users on t.UserId equals u.Id
+                orderby t.RatingAvg descending
+                select new { Tutor = t, User = u })
+            .Take(Math.Clamp(criteria.Limit, 1, 500))
+            .ToListAsync(cancellationToken);
+
+        return rows.Select(r => ToCandidate(r.Tutor, r.User)).ToList();
+    }
+
+    public async Task<TutorCandidate?> GetTutorAsync(long tutorUserId, CancellationToken cancellationToken = default)
+    {
+        var row = await (
+                from t in db.TutorProfiles.AsNoTracking()
+                join u in db.Users.AsNoTracking() on t.UserId equals u.Id
+                where t.UserId == tutorUserId
+                select new { Tutor = t, User = u })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return row is null ? null : ToCandidate(row.Tutor, row.User);
+    }
+
+    public async Task<IReadOnlyDictionary<long, TutorCandidate>> GetTutorsAsync(
+        IReadOnlyCollection<long> tutorUserIds, CancellationToken cancellationToken = default)
+    {
+        if (tutorUserIds.Count == 0) return new Dictionary<long, TutorCandidate>();
+
+        var ids = tutorUserIds.Distinct().ToList();
+        var rows = await (
+                from t in db.TutorProfiles.AsNoTracking()
+                join u in db.Users.IgnoreQueryFilters().AsNoTracking() on t.UserId equals u.Id
+                where ids.Contains(t.UserId)
+                select new { Tutor = t, User = u })
+            .ToListAsync(cancellationToken);
+
+        return rows.ToDictionary(r => r.Tutor.UserId, r => ToCandidate(r.Tutor, r.User));
+    }
+
+    public async Task<IReadOnlyList<long>> GetActiveUserIdsAsync(string? role, CancellationToken cancellationToken = default) =>
+        await db.Users.AsNoTracking()
+            .Where(u => u.AccountStatus == AccountStatuses.Active && (role == null || u.Role == role))
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
+
+    public async Task<UserStats> GetUserStatsAsync(CancellationToken cancellationToken = default)
+    {
+        var users = await db.Users.AsNoTracking().Select(u => new { u.Role, u.CreatedAt, u.Address }).ToListAsync(cancellationToken);
+        var tutors = await db.TutorProfiles.AsNoTracking().Select(t => new { t.IsKycVerified, t.KycStatus }).ToListAsync(cancellationToken);
+
+        // Heatmap khu vực (FR-DASH-ADMIN-02): suy ra quận từ địa chỉ dạng "..., Quận X, Đà Nẵng".
+        static string District(string? address)
+        {
+            if (string.IsNullOrWhiteSpace(address)) return "Chưa cập nhật";
+            var part = address.Split(',').Select(x => x.Trim())
+                .FirstOrDefault(x => x.StartsWith("Quận", StringComparison.OrdinalIgnoreCase) || x.StartsWith("Huyện", StringComparison.OrdinalIgnoreCase));
+            return part ?? "Khác";
+        }
+
+        return new UserStats(
+            users.Count,
+            users.Count(u => u.Role == Roles.Tutor),
+            users.Count(u => u.Role == Roles.Student),
+            users.Count(u => u.Role == Roles.Admin),
+            tutors.Count(t => t.IsKycVerified),
+            tutors.Count(t => t.KycStatus == KycStatus.Pending),
+            users.GroupBy(u => u.CreatedAt.ToString("yyyy-MM")).ToDictionary(g => g.Key, g => g.Count()),
+            users.GroupBy(u => District(u.Address)).ToDictionary(g => g.Key, g => g.Count()));
+    }
+
+    private static TutorCandidate ToCandidate(TutorProfile t, UserProfile u) => new(
+        u.Id, u.FullName, u.AvatarUrl, u.Gender?.ToString(), u.Bio, u.Address, u.Latitude, u.Longitude,
+        t.ExperienceYears, t.TeachingFee, t.RatingAvg, t.TotalReviews, t.ResponseRate, t.TrustedBadge, t.IsKycVerified,
+        t.TeachingMode.ToString(), t.EducationLevel, t.University, t.Major,
+        t.Subjects.Select(s => s.SubjectId).ToList());
 }

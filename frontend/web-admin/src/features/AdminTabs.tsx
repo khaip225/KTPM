@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../api/http';
-import { adminApi } from '../api/services';
+import { adminApi, adminMatchingApi } from '../api/services';
+import { analyticsApi } from '../api/phase3';
+import ClassManagement from '../components/ClassManagement';
+import PostManagement from '../components/PostManagement';
 import KycVerificationView from '../components/KycVerificationView';
 import SubjectManagementView from '../components/SubjectManagementView';
 import UserDetailModal from '../components/UserDetailModal';
@@ -13,7 +16,9 @@ import {
   toApiRole,
   toApiStatus,
   toUiCategory,
+  toUiClass,
   toUiKycRequest,
+  toUiPost,
   toUiSubject,
 } from './adapters';
 
@@ -73,7 +78,16 @@ export function UsersTab() {
   const openDetail = async (user: User) => {
     setSelectedUser(user); // hiển thị ngay dữ liệu có sẵn, sau đó nạp chi tiết đầy đủ
     try {
-      setSelectedUser(detailToUser(await adminApi.userDetail(Number(user.id))));
+      const detail = detailToUser(await adminApi.userDetail(Number(user.id)));
+      // Nhật ký hoạt động từ module Analytics (system_logs).
+      const activity = await analyticsApi.userActivity(Number(user.id)).catch(() => []);
+      detail.details.activityHistory = activity.map((a) => ({
+        action: a.description ?? a.action,
+        details: `${a.module} · ${a.action}`,
+        ipAddress: a.ipAddress ?? '—',
+        timestamp: new Date(a.createdAt).toLocaleString('vi-VN'),
+      }));
+      setSelectedUser(detail);
     } catch (err) {
       showError(err);
     }
@@ -179,6 +193,46 @@ export function KycTab() {
       requests={(kycQuery.data ?? []).map(toUiKycRequest)}
       onApprove={(id) => approve.mutate(id)}
       onReject={(id, reason) => reject.mutate({ id, reason })}
+    />
+  );
+}
+
+// ------------------------------ Bài đăng (Phase 2 — module Matching) ------------------------------
+export function PostsTab({ searchQuery }: { searchQuery: string }) {
+  const queryClient = useQueryClient();
+  const postsQuery = useQuery({ queryKey: ['admin', 'posts'], queryFn: () => adminMatchingApi.posts({ pageSize: 100 }) });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['admin', 'posts'] });
+
+  if (postsQuery.isLoading || postsQuery.error) return <LoadState loading={postsQuery.isLoading} error={postsQuery.error} />;
+
+  return (
+    <PostManagement
+      posts={(postsQuery.data?.items ?? []).map(toUiPost)}
+      setPosts={() => undefined}
+      searchQuery={searchQuery}
+      onApprove={async (id) => {
+        await adminMatchingApi.approvePost(Number(id));
+        await refresh();
+      }}
+      onReject={async (id, reason) => {
+        await adminMatchingApi.rejectPost(Number(id), reason);
+        await refresh();
+      }}
+    />
+  );
+}
+
+// ------------------------------ Lớp học (Phase 2 — module Classroom) ------------------------------
+export function ClassesConsoleTab({ searchQuery }: { searchQuery: string }) {
+  const classesQuery = useQuery({ queryKey: ['admin', 'classes'], queryFn: () => adminMatchingApi.classes({ pageSize: 100 }) });
+  if (classesQuery.isLoading || classesQuery.error) return <LoadState loading={classesQuery.isLoading} error={classesQuery.error} />;
+
+  return (
+    <ClassManagement
+      classes={(classesQuery.data?.items ?? []).map(toUiClass)}
+      setClasses={() => undefined}
+      searchQuery={searchQuery}
+      readOnly
     />
   );
 }

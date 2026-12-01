@@ -66,7 +66,12 @@ internal sealed class UpdateMyProfileValidator : AbstractValidator<UpdateMyProfi
 }
 
 internal sealed class UpdateMyProfileHandler(
-    ICurrentUser currentUser, IUserProfileRepository users, IProfilesUnitOfWork unitOfWork, IProfilesReadService reads)
+    ICurrentUser currentUser,
+    IUserProfileRepository users,
+    IProfilesUnitOfWork unitOfWork,
+    IProfilesReadService reads,
+    TutorMatch.Modules.Moderation.Contracts.IModerationModuleApi moderation,
+    TutorMatch.Application.Abstractions.Events.IEventBus eventBus)
     : ICommandHandler<UpdateMyProfileCommand, MyProfileDto>
 {
     public async Task<Result<MyProfileDto>> Handle(UpdateMyProfileCommand c, CancellationToken cancellationToken)
@@ -74,10 +79,21 @@ internal sealed class UpdateMyProfileHandler(
         var user = currentUser.UserId is { } id ? await users.GetByIdAsync(id, cancellationToken) : null;
         if (user is null) return ProfileErrors.ProfileNotFound;
 
+        // FR-MOD-01 / BR-01: phần giới thiệu không được chứa SĐT, email, link MXH → che đi và báo admin duyệt.
+        var bio = c.Bio;
+        var screening = moderation.Screen(bio);
+        if (screening.IsFlagged) bio = moderation.Mask(bio!, screening.Matches);
+
         user.UpdatePersonalInfo(
             c.FullName, c.Gender is null ? null : Enum.Parse<Gender>(c.Gender, true), c.BirthDate,
-            c.Address, c.Latitude, c.Longitude, c.Bio);
+            c.Address, c.Latitude, c.Longitude, bio);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (screening.IsFlagged)
+            await eventBus.PublishAsync(new TutorMatch.Modules.Moderation.Contracts.ContentFlaggedIntegrationEvent(
+                TutorMatch.Modules.Moderation.Contracts.ModerationTargets.Bio, user.Id, user.Id, c.Bio!, screening.Reasons, screening.Matches),
+                cancellationToken);
+
         return (await reads.GetProfileAsync(user.Id, cancellationToken))!;
     }
 }

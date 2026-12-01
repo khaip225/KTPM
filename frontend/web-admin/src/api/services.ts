@@ -1,5 +1,15 @@
 import { http } from './http';
 import type {
+  ClassDetailDto,
+  ClassRequestDto,
+  ClassSummaryDto,
+  MyApplicationDto,
+  PostDetailDto,
+  PostDto,
+  ScheduleItemDto,
+  SlotInput,
+  TutorCardDto,
+  WeeklyPattern,
   AccountStatus,
   AdminUserListItem,
   AuthResponse,
@@ -106,4 +116,114 @@ export const adminApi = {
   createSubject: (body: { categoryId: number; name: string; code: string; description?: string }) =>
     http.post<SubjectDto>('/admin/catalog/subjects', body).then((r) => r.data),
   deleteSubject: (id: number) => http.delete(`/admin/catalog/subjects/${id}`),
+};
+
+// ============================== Phase 2 ==============================
+
+export interface TutorSearchParams {
+  subjectId?: number;
+  minFee?: number;
+  maxFee?: number;
+  minRating?: number;
+  minExperience?: number;
+  mode?: TeachingMode;
+  gender?: 'Male' | 'Female';
+  keyword?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  maxDistanceKm?: number;
+  budget?: number;
+  sort?: 'best' | 'rating' | 'price_asc' | 'price_desc' | 'distance' | 'experience';
+  page?: number;
+  pageSize?: number;
+}
+
+/** Module Matching: tìm gia sư (lọc + xếp hạng), bài đăng, ứng tuyển, đặt lịch trực tiếp. */
+export const tutorsApi = {
+  search: (params: TutorSearchParams) =>
+    http.get<PagedResult<TutorCardDto>>('/tutors', { params }).then((r) => r.data),
+  get: (id: number) => http.get<TutorCardDto>(`/tutors/${id}`).then((r) => r.data),
+};
+
+export interface CreatePostBody {
+  subjectId: number;
+  title: string;
+  description: string;
+  preferredFee?: number | null;
+  scheduleNote?: string | null;
+  gradeLevel?: string | null;
+  address?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  teachingMode: TeachingMode;
+  wantsTrial: boolean;
+}
+
+export const postsApi = {
+  create: (body: CreatePostBody) => http.post<PostDto>('/posts', body).then((r) => r.data),
+  mine: () => http.get<PostDto[]>('/posts/mine').then((r) => r.data),
+  browse: (params: { subjectId?: number; mode?: string; minFee?: number; search?: string; page?: number; pageSize?: number }) =>
+    http.get<PagedResult<PostDto>>('/posts', { params }).then((r) => r.data),
+  detail: (id: number) => http.get<PostDetailDto>(`/posts/${id}`).then((r) => r.data),
+  close: (id: number) => http.post(`/posts/${id}/close`),
+  recommended: (id: number, top = 5) =>
+    http.get<TutorCardDto[]>(`/posts/${id}/recommended-tutors`, { params: { top } }).then((r) => r.data),
+  apply: (id: number, body: { message?: string; proposedFee?: number | null }) =>
+    http.post<PostDetailDto>(`/posts/${id}/applications`, body).then((r) => r.data),
+  withdraw: (id: number) => http.delete(`/posts/${id}/applications/mine`),
+  accept: (id: number, applicationId: number) =>
+    http.post<PostDetailDto>(`/posts/${id}/applications/${applicationId}/accept`).then((r) => r.data),
+  reject: (id: number, applicationId: number) => http.post(`/posts/${id}/applications/${applicationId}/reject`),
+  myApplications: () => http.get<MyApplicationDto[]>('/me/applications').then((r) => r.data),
+};
+
+export const classRequestsApi = {
+  create: (body: {
+    tutorUserId: number;
+    subjectId: number;
+    message?: string;
+    proposedSchedule?: string;
+    teachingMode: TeachingMode;
+    address?: string;
+    proposedFee?: number | null;
+    isTrial: boolean;
+  }) => http.post<ClassRequestDto>('/class-requests', body).then((r) => r.data),
+  mine: () => http.get<ClassRequestDto[]>('/class-requests/mine').then((r) => r.data),
+  accept: (id: number) => http.post<ClassRequestDto>(`/class-requests/${id}/accept`).then((r) => r.data),
+  reject: (id: number, reason?: string) =>
+    http.post<ClassRequestDto>(`/class-requests/${id}/reject`, { reason }).then((r) => r.data),
+  cancel: (id: number) => http.post(`/class-requests/${id}/cancel`),
+};
+
+/** Module Classroom: lớp học, học thử, lịch học. */
+export const classesApi = {
+  mine: () => http.get<ClassSummaryDto[]>('/classes/mine').then((r) => r.data),
+  detail: (id: number) => http.get<ClassDetailDto>(`/classes/${id}`).then((r) => r.data),
+  confirm: (id: number) => http.post<ClassDetailDto>(`/classes/${id}/confirm`).then((r) => r.data),
+  declineTrial: (id: number, reason?: string) =>
+    http.post<ClassDetailDto>(`/classes/${id}/decline-trial`, { reason }).then((r) => r.data),
+  cancel: (id: number, reason: string) => http.post<ClassDetailDto>(`/classes/${id}/cancel`, { reason }).then((r) => r.data),
+  complete: (id: number) => http.post<ClassDetailDto>(`/classes/${id}/complete`).then((r) => r.data),
+  addSessions: (id: number, body: { slots?: SlotInput[]; weekly?: WeeklyPattern; note?: string }) =>
+    http.post<ClassDetailDto>(`/classes/${id}/sessions`, body).then((r) => r.data),
+  reschedule: (id: number, sessionId: number, slot: SlotInput) =>
+    http.put<ClassDetailDto>(`/classes/${id}/sessions/${sessionId}`, slot).then((r) => r.data),
+  cancelSession: (id: number, sessionId: number, reason: string) =>
+    http.post<ClassDetailDto>(`/classes/${id}/sessions/${sessionId}/cancel`, { reason }).then((r) => r.data),
+  makeup: (id: number, sessionId: number, slot: SlotInput) =>
+    http.post<ClassDetailDto>(`/classes/${id}/sessions/${sessionId}/makeup`, slot).then((r) => r.data),
+  completeSession: (id: number, sessionId: number) =>
+    http.post<ClassDetailDto>(`/classes/${id}/sessions/${sessionId}/complete`).then((r) => r.data),
+  schedule: (from?: string, to?: string) =>
+    http.get<ScheduleItemDto[]>('/me/schedule', { params: { from, to } }).then((r) => r.data),
+};
+
+/** Admin: bài đăng & lớp học. */
+export const adminMatchingApi = {
+  posts: (params: { status?: string; search?: string; page?: number; pageSize?: number }) =>
+    http.get<PagedResult<PostDto>>('/admin/posts', { params }).then((r) => r.data),
+  approvePost: (id: number) => http.post(`/admin/posts/${id}/approve`),
+  rejectPost: (id: number, reason: string) => http.post(`/admin/posts/${id}/reject`, { reason }),
+  classes: (params: { status?: string; page?: number; pageSize?: number }) =>
+    http.get<PagedResult<ClassSummaryDto>>('/admin/classes', { params }).then((r) => r.data),
 };

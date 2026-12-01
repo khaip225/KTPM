@@ -68,4 +68,16 @@ internal sealed class CatalogModuleApi(CatalogDbContext db) : ICatalogModuleApi
             .Select(s => new SubjectSummary(s.Id, s.Name, s.Code, s.CategoryId, s.Status == CatalogStatus.Active))
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<SubjectSummary>> GetSubjectsByCodesAsync(
+        IReadOnlyCollection<string> codes, CancellationToken cancellationToken = default)
+    {
+        if (codes.Count == 0) return [];
+
+        var normalized = codes.Select(Subject.NormalizeCode).ToList();
+        return await db.Subjects.AsNoTracking()
+            .Where(s => normalized.Contains(s.Code))
+            .Select(s => new SubjectSummary(s.Id, s.Name, s.Code, s.CategoryId, s.Status == CatalogStatus.Active))
+            .ToListAsync(cancellationToken);
+    }
 }

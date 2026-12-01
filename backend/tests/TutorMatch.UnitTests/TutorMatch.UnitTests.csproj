@@ -7,5 +7,13 @@
     <ProjectReference Include="..\..\src\BuildingBlocks\TutorMatch.Infrastructure.Shared\TutorMatch.Infrastructure.Shared.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\TutorMatch.Modules.Identity\TutorMatch.Modules.Identity.csproj" />
     <ProjectReference Include="..\..\src\Modules\Profiles\TutorMatch.Modules.Profiles\TutorMatch.Modules.Profiles.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Matching\TutorMatch.Modules.Matching\TutorMatch.Modules.Matching.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Classroom\TutorMatch.Modules.Classroom\TutorMatch.Modules.Classroom.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Moderation\TutorMatch.Modules.Moderation\TutorMatch.Modules.Moderation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Billing\TutorMatch.Modules.Billing\TutorMatch.Modules.Billing.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reviews\TutorMatch.Modules.Reviews\TutorMatch.Modules.Reviews.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Support\TutorMatch.Modules.Support\TutorMatch.Modules.Support.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Chat\TutorMatch.Modules.Chat\TutorMatch.Modules.Chat.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Analytics\TutorMatch.Modules.Analytics\TutorMatch.Modules.Analytics.csproj" />
   </ItemGroup>
 </Project>

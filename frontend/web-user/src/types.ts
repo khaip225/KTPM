@@ -26,6 +26,11 @@ export interface Tutor {
   schedule?: string;
   department?: string;
   title?: string;
+  /** Dữ liệu thật từ API (Phase 2) */
+  userId?: number;
+  subjectOptions?: { id: number; name: string }[];
+  matchScore?: number;
+  teachingMode?: 'Online' | 'Offline' | 'Both';
 }
 
 export interface BookingRequest {

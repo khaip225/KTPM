@@ -7,12 +7,25 @@ import React, { useState } from 'react';
 import { UserPost } from '../types';
 import { ArrowLeft, BookOpen, CircleDollarSign, Compass, Info, ArrowRight, Save, BadgeCheck } from 'lucide-react';
 
+export type NewPostInput = Omit<UserPost, 'id' | 'createdAt' | 'applicantsCount'> & {
+  address?: string;
+  wantsTrial: boolean;
+};
+
 interface CreatePostViewProps {
   onBack: () => void;
-  onSubmit: (newPost: Omit<UserPost, 'id' | 'createdAt' | 'applicantsCount'>) => void;
+  /** Đăng bài lên server. Trả về trạng thái bài (Open / PendingReview). Ném lỗi nếu thất bại. */
+  onSubmit: (newPost: NewPostInput) => Promise<string>;
+  /** Tên môn học lấy từ Catalog API. */
+  subjectOptions: string[];
+  defaultAddress?: string;
 }
 
-export default function CreatePostView({ onBack, onSubmit }: CreatePostViewProps) {
+export default function CreatePostView({ onBack, onSubmit, subjectOptions, defaultAddress }: CreatePostViewProps) {
+  const [address, setAddress] = useState(defaultAddress ?? '');
+  const [wantsTrial, setWantsTrial] = useState(true);
+  const [publishing, setPublishing] = useState(false);
+  const [resultStatus, setResultStatus] = useState<string>('');
   const [step, setStep] = useState(1);
   const [title, setTitle] = useState('');
   const [subject, setSubject] = useState('');
@@ -58,18 +71,33 @@ export default function CreatePostView({ onBack, onSubmit }: CreatePostViewProps
     }
   };
 
-  const handleConfirmSubmit = () => {
-    onSubmit({
-      title,
-      subject,
-      fee: feeInput || 'Thỏa thuận',
-      status: 'OPEN',
-      description,
-      schedule,
-      format,
-      tags: tags.length > 0 ? tags : [subject, format]
-    });
-    setSubmitted(true);
+  const handleConfirmSubmit = async () => {
+    if (format !== 'Online' && !address.trim()) {
+      alert('Học tại nhà cần nhập địa chỉ (bước 2).');
+      setStep(2);
+      return;
+    }
+    setPublishing(true);
+    try {
+      const status = await onSubmit({
+        title,
+        subject,
+        fee: feeInput || 'Thỏa thuận',
+        status: 'OPEN',
+        description,
+        schedule,
+        format,
+        tags: tags.length > 0 ? tags : [subject, format],
+        address: format === 'Online' ? undefined : address,
+        wantsTrial
+      });
+      setResultStatus(status);
+      setSubmitted(true);
+    } catch (err) {
+      alert(`Không đăng được bài: ${(err as Error).message}`);
+    } finally {
+      setPublishing(false);
+    }
   };
 
   const handleSaveDraft = () => {
@@ -86,7 +114,9 @@ export default function CreatePostView({ onBack, onSubmit }: CreatePostViewProps
         <div>
           <h2 className="font-display text-2xl font-bold text-gray-900">Đăng tin thành công!</h2>
           <p className="text-gray-500 text-sm mt-3 leading-relaxed">
-            Yêu cầu tìm gia sư của bạn đã được đăng công khai trên Academic Confidence. Các gia sư đáp ứng điều kiện sẽ chủ động ứng tuyển trong vòng vài giờ tới.
+            {resultStatus === 'PendingReview'
+              ? 'Bài đăng có chứa thông tin liên hệ (SĐT, email, link mạng xã hội) nên đang được giữ lại chờ quản trị viên duyệt theo quy định chống lách luật. Bạn sẽ thấy bài ở trạng thái "Chờ duyệt nội dung".'
+              : 'Yêu cầu tìm gia sư của bạn đã được đăng công khai. Các gia sư phù hợp sẽ chủ động ứng tuyển — bạn có thể xem danh sách ứng viên và gợi ý gia sư trong mục Yêu cầu & Đăng tin.'}
           </p>
         </div>
         <button
@@ -163,13 +193,9 @@ export default function CreatePostView({ onBack, onSubmit }: CreatePostViewProps
                   className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:border-[#0037b0] focus:ring-4 focus:ring-blue-100 outline-none transition-all"
                 >
                   <option value="">Chọn môn học...</option>
-                  <option value="Toán học">Toán học</option>
-                  <option value="Vật lý">Vật lý</option>
-                  <option value="Hóa học">Hóa học</option>
-                  <option value="Tiếng Anh">Tiếng Anh (IELTS/SAT)</option>
-                  <option value="Ngữ văn">Ngữ văn</option>
-                  <option value="Tin học">Tin học lập trình</option>
-                  <option value="Sinh học">Sinh học</option>
+                  {subjectOptions.map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
                 </select>
               </div>
 
@@ -258,6 +284,23 @@ export default function CreatePostView({ onBack, onSubmit }: CreatePostViewProps
               </div>
             </div>
 
+            {format !== 'Online' && (
+              <div className="space-y-1.5">
+                <label className="block text-sm font-semibold text-gray-700">Địa chỉ học (bắt buộc khi học tại nhà)</label>
+                <input
+                  type="text"
+                  placeholder="Số nhà, đường, quận — ví dụ: 12 Lê Duẩn, Hải Châu"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:border-[#0037b0] focus:ring-4 focus:ring-blue-100 outline-none transition-all"
+                />
+              </div>
+            )}
+
+            <label className="flex items-center gap-3 p-3 rounded-xl border border-violet-100 bg-violet-50/50 cursor-pointer">
+              <input type="checkbox" checked={wantsTrial} onChange={(e) => setWantsTrial(e.target.checked)} className="w-4 h-4 accent-[#0037b0]" />
+              <span className="text-sm text-violet-900"><strong>Muốn học thử trước</strong> (1–2 buổi) rồi mới quyết định học chính thức</span>
+            </label>
             <div className="space-y-1.5">
               <label className="block text-sm font-semibold text-gray-700">Tags từ khóa giúp tìm nhanh (ấn Enter)</label>
               <div className="flex flex-wrap gap-2 p-2 bg-gray-50 border border-gray-100 rounded-xl min-h-12 items-center">
@@ -350,8 +393,9 @@ export default function CreatePostView({ onBack, onSubmit }: CreatePostViewProps
           </button>
 
           <button
-            onClick={step < 3 ? handleNextStep : handleConfirmSubmit}
-            className="px-8 py-2.5 bg-[#0037b0] hover:bg-blue-800 text-on-primary text-sm font-semibold rounded-xl shadow-md active:scale-95 transition-transform flex items-center gap-1.5"
+            onClick={step < 3 ? handleNextStep : () => void handleConfirmSubmit()}
+            disabled={publishing}
+            className="disabled:opacity-60 px-8 py-2.5 bg-[#0037b0] hover:bg-blue-800 text-on-primary text-sm font-semibold rounded-xl shadow-md active:scale-95 transition-transform flex items-center gap-1.5"
           >
             {step < 3 ? (
               <>

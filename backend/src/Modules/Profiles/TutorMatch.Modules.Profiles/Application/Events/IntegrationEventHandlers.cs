@@ -49,6 +49,33 @@ internal sealed class AccountDeletedHandler(IUserProfileRepository users, IProfi
     }
 }
 
+/// <summary>FR-RATE-03/04: Reviews tính lại điểm → cập nhật hồ sơ gia sư (dùng cho xếp hạng & badge).</summary>
+internal sealed class TutorRatingChangedHandler(ITutorProfileRepository tutors, IProfilesUnitOfWork unitOfWork)
+    : IIntegrationEventHandler<TutorMatch.Modules.Reviews.Contracts.TutorRatingChangedIntegrationEvent>
+{
+    public async Task Handle(TutorMatch.Modules.Reviews.Contracts.TutorRatingChangedIntegrationEvent e, CancellationToken cancellationToken)
+    {
+        var tutor = await tutors.GetByUserIdAsync(e.TutorUserId, cancellationToken);
+        if (tutor is null) return;
+        tutor.UpdateRatingStats(e.RatingAvg, e.TotalReviews);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+}
+
+/// <summary>Admin từ chối phần giới thiệu bị giữ lại → xoá bio.</summary>
+internal sealed class BioModerationDecidedHandler(IUserProfileRepository users, IProfilesUnitOfWork unitOfWork)
+    : IIntegrationEventHandler<TutorMatch.Modules.Moderation.Contracts.ModerationDecidedIntegrationEvent>
+{
+    public async Task Handle(TutorMatch.Modules.Moderation.Contracts.ModerationDecidedIntegrationEvent e, CancellationToken cancellationToken)
+    {
+        if (e.TargetType != TutorMatch.Modules.Moderation.Contracts.ModerationTargets.Bio || e.Approved) return;
+        var user = await users.GetByIdAsync(e.TargetId, cancellationToken);
+        if (user is null) return;
+        user.UpdatePersonalInfo(user.FullName, user.Gender, user.BirthDate, user.Address, user.Latitude, user.Longitude, null);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+}
+
 /// <summary>Domain event (KYC đã duyệt/từ chối) → Integration event cho module khác (Notification...).</summary>
 internal sealed class TutorKycReviewedHandler(IEventBus eventBus) : IDomainEventHandler<TutorKycReviewedDomainEvent>
 {

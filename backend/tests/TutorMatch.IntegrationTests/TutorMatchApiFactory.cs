@@ -25,6 +25,8 @@ public sealed class TutorMatchApiFactory : WebApplicationFactory<Program>, IAsyn
         Environment.SetEnvironmentVariable("Seed__DemoAccounts", "true");
         Environment.SetEnvironmentVariable("Otp__ExposeInResponse", "true");
         Environment.SetEnvironmentVariable("RateLimiting__AuthPerMinute", "1000");
+        // Không chạy Hangfire trong test; job được gọi trực tiếp khi cần kiểm thử.
+        Environment.SetEnvironmentVariable("BackgroundJobs__Enabled", "false");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseEnvironment("Development");

@@ -3,5 +3,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\TutorMatch.Infrastructure.Shared\TutorMatch.Infrastructure.Shared.csproj" />
     <ProjectReference Include="..\TutorMatch.Modules.Chat.Contracts\TutorMatch.Modules.Chat.Contracts.csproj" />
+    <ProjectReference Include="..\..\Classroom\TutorMatch.Modules.Classroom.Contracts\TutorMatch.Modules.Classroom.Contracts.csproj" />
+    <ProjectReference Include="..\..\Moderation\TutorMatch.Modules.Moderation.Contracts\TutorMatch.Modules.Moderation.Contracts.csproj" />
+    <ProjectReference Include="..\..\Profiles\TutorMatch.Modules.Profiles.Contracts\TutorMatch.Modules.Profiles.Contracts.csproj" />
   </ItemGroup>
 </Project>

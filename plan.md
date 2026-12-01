@@ -1,4 +1,4 @@
-# PLAN — TutorMatch: Hệ thống Quản lý Gia sư & Học viên Thông minh
+ha# PLAN — TutorMatch: Hệ thống Quản lý Gia sư & Học viên Thông minh
 
 > Môn: **Kiến trúc phần mềm** · Backend: **ASP.NET Core Web API (.NET 10)** · Frontend: **ReactJS** · Database: **SQL Server**
 > Tài liệu này chỉ là **kế hoạch**: chốt kiến trúc, design pattern, database, frontend và lộ trình. Chưa viết code.
@@ -240,6 +240,23 @@ sequenceDiagram
 | **Soft Delete (Global Query Filter)** | Dữ liệu | Interface `ISoftDeletable` + EF interceptor đặt `deleted_at`, query filter tự ẩn (đúng định nghĩa Soft Delete trong SRS) |
 | **Auditing Interceptor** | Dữ liệu | Tự set `created_at/updated_at`, ghi `system_logs` cho hành động admin |
 
+### 4.1 Bản đồ pattern đã triển khai (class thực tế trong mã nguồn)
+
+| Pattern | Class / vị trí |
+|---|---|
+| Mediator + Chain of Responsibility (pipeline) | `ISender` tự viết; `LoggingBehavior → ValidationBehavior → AuditBehavior` (BuildingBlocks/Application.Abstractions/Behaviors) |
+| Chain of Responsibility (kiểm duyệt) | `ScreeningRule` → `PhoneNumberRule`, `EmailRule`, `SocialLinkRule`, `BadWordRule`; `ContentScreeningService` (Moderation/Application/ScreeningChain.cs) |
+| Strategy | Xếp hạng gia sư `IScoringStrategy` (Matching/Application/Ranking); hoa hồng `ICommissionPolicy` = `FirstMonthPercentagePolicy` / `TieredPolicy` (Billing/Application); sắc thái `ISentimentAnalyzer` = `RuleBasedSentimentAnalyzer` / `AiSentimentAnalyzer`; kênh gửi `INotificationChannel` = `InAppChannel` / `EmailChannel`; luật gợi ý `IInsightRule` (Analytics/Application/Insights.cs) |
+| State | `ClassState` → Pending/Trial/Active/Completed/Cancelled (Classroom/Domain/ClassStates.cs); `TuitionPayment`, `Commission`, `SupportTicket`, `Review` tự kiểm soát chuyển trạng thái trong aggregate |
+| Factory | `ScheduleFactory` (lịch lặp tuần), `NotificationChannelFactory` (chọn kênh theo loại thông báo) |
+| Template Method | `RecurringJobBase<T>` → `PostExpirationJob`, `SessionReminderJob`, `TuitionGenerationJob`, `BillingReminderJob` |
+| Observer (Domain + Integration events) | `DomainEventsInterceptor`, `IEventBus` (InMemoryEventBus). Ví dụ: `ClassActivated` → Billing tạo hoa hồng + Notification báo gia sư; `TutorRatingChanged` → Profiles cập nhật điểm; `ContentFlagged` / `ModerationDecided` giữa Matching/Reviews/Profiles ↔ Moderation |
+| Adapter (Ports & Adapters) | `IFileStorage` → Local/Cloudinary; `IAiTextGenerator` → `GeminiTextGenerator`; `IAuditTrail` → `AuditTrail` (Analytics); `IUserIdProvider` → `SubClaimUserIdProvider` (SignalR) |
+| Facade | `IXxxModuleApi` của từng module; `SnapshotBuilder` (Analytics) gom số liệu nhiều module cho dashboard |
+| Repository + Unit of Work | `IStudentPostRepository`, `IClassRepository`… + `IMatchingUnitOfWork`… (Identity, Catalog, Profiles, Matching, Classroom); các module nhỏ (Chat, Billing, Reviews, Support…) dùng DbContext trực tiếp trong handler tầng Infrastructure — chủ ý giảm boilerplate (xem 5.4d) |
+| Specification | `Specification<T>` (SharedKernel) cho tìm gia sư |
+| Result / Options / Soft delete / Auditing interceptor | `Result<T>`, `MatchingOptions`, `BillingOptions`, `GeminiOptions`, soft-delete query filter, `AuditableEntityInterceptor` |
+
 ---
 
 ## 5. Database
@@ -350,6 +367,36 @@ erDiagram
 | `tutor_profiles` thêm `kyc_status`, `kyc_reject_reason`, `kyc_submitted_at`, `kyc_reviewed_at` | Lưu vòng đời KYC (None → Pending → Approved/Rejected) để admin duyệt theo "hồ sơ" thay vì từng file |
 | Lưu file mặc định ở `wwwroot/uploads` (LocalFileStorage), đổi sang Cloudinary bằng `Storage:Provider` | Chạy được ngay khi dev; Adapter pattern cho phép đổi nhà cung cấp không sửa nghiệp vụ. ⚠️ Tài liệu KYC đang phục vụ công khai qua URL ngẫu nhiên — khi triển khai thật cần Cloudinary signed URL hoặc endpoint có kiểm quyền |
 | Tên bảng/cột snake_case được sinh tự động bởi `ModuleDbContext` | Khớp thiết kế DB trong SRS mà không phải cấu hình từng cột |
+
+### 5.4c Quyết định khi triển khai Phase 2
+
+| Điểm | Quyết định / lý do |
+|---|---|
+| Khoá người dùng trong `student_posts`, `classes`, `schedules`… | Dùng **user id** (= account id) thay cho `student_profiles.id` / `tutor_profiles.id` như SRS — mọi module chỉ cần 1 loại Id từ JWT, không phải tra ngược hồ sơ |
+| `tutor_applications`, `schedules` | Là entity con trong aggregate `StudentPost` / `TutorClass` → quy tắc BR-02 (chấp nhận 1 → từ chối còn lại), không trùng giờ, giới hạn buổi học thử được đảm bảo trong 1 transaction |
+| Bảng mới `class_requests` | Học viên đặt lịch trực tiếp từ hồ sơ gia sư (FR-MATCH-03); gia sư chấp nhận → cùng sự kiện `MatchConfirmed` như ứng tuyển bài đăng |
+| Lớp **PENDING** khi không học thử | Học viên vẫn phải bấm "Xác nhận học chính thức" → ACTIVE; chỉ lúc này phát `ClassActivated` (Billing tính hoa hồng ở Phase 3 — FR-TRIAL-04) |
+| `schedules.status` | `Upcoming/Completed/Cancelled` + cột `makeup_of_session_id` thay cho giá trị `MAKEUP` (một buổi bù vẫn có thể bị huỷ/hoàn thành) |
+| Module Moderation (bản rút gọn) | Chain of Responsibility quét SĐT (số & chữ), email, link MXH, từ cấm; bài vi phạm → `PendingReview` chờ admin duyệt; lời nhắn ứng tuyển/đặt lịch vi phạm → tự ẩn (BR-01) |
+| Giờ giấc | Lưu UTC; value converter gắn `Kind = Utc` khi đọc để JSON luôn có hậu tố `Z` (lỗi lệch 7 tiếng được phát hiện khi kiểm thử giao diện) |
+| Thứ tự module trong `ModuleCatalog` | Identity → Catalog → Profiles… vì seed dữ liệu demo của Profiles cần môn học của Catalog |
+
+### 5.4d Quyết định khi triển khai Phase 3–4
+
+| Điểm | Quyết định / lý do |
+|---|---|
+| Schema mới | `notification` (notifications, notification_campaigns), `chat` (chat_rooms, chat_room_members, chat_messages), `billing` (class_billings, tuition_payments, commissions), `reviews` (reviews, review_reports), `moderation` (moderation_items), `support` (tickets, ticket_messages), `analytics` (system_logs) |
+| Ví / giao dịch ví (wallets) trong SRS | **Không làm** — học phí chuyển khoản trực tiếp giữa học viên và gia sư; hệ thống chỉ ghi nhận kỳ học phí + xác nhận 2 phía. Hoa hồng: gia sư chuyển cho trung tâm, admin xác nhận |
+| Hoa hồng | Tạo khi lớp ACTIVE (`ClassActivated`): 12% × học phí/buổi × số buổi đã xếp trong 30 ngày đầu (chưa xếp → 8 buổi). Đổi chính sách bằng `Billing:CommissionPolicy` (`FirstMonthPercentage` / `Tiered`) |
+| Kỳ học phí | Gia sư chọn ngày thu (1–28); job `billing.generate-tuition` (01:00 hằng ngày) sinh kỳ tháng; gia sư cũng có thể "Lập kỳ học phí" ngay. Job `billing.reminders` (mỗi giờ) nhắc trước 3 ngày / đúng hạn / quá hạn, mỗi mốc đúng 1 lần |
+| Đánh giá | Một đánh giá / lớp; chỉ lớp ACTIVE hoặc COMPLETED; điểm = trung bình 4 tiêu chí; ẩn danh che tên với mọi người trừ admin; vi phạm nội dung hoặc sắc thái mâu thuẫn số sao → `PendingReview` + vào hàng đợi kiểm duyệt |
+| Kiểm duyệt | Module Moderation sở hữu hàng đợi; module sở hữu nội dung (Matching/Reviews/Profiles) tự áp dụng quyết định qua `ModerationDecidedIntegrationEvent` → không module nào sửa dữ liệu của module khác |
+| BR-01 trong Chat | Tin nhắn chứa SĐT/email/link MXH bị **che (\*\*\*)** khi gia sư – học viên chưa có lớp ACTIVE; admin chat không bị che |
+| Realtime | SignalR: `/hubs/notifications` (đẩy thông báo), `/hubs/chat` (tin nhắn, đã xem, online, đang gõ). JWT qua query `access_token`. Presence lưu trong bộ nhớ (1 instance) — scale-out thì thay bằng Redis backplane |
+| Email | `EmailChannel` chỉ gửi cho loại Payment/Commission/Kyc/Ticket; chưa cấu hình `Smtp:Host` thì ghi log "[Email giả lập]" |
+| AI | `IAiTextGenerator` (Gemini) **tuỳ chọn**: không có `Ai:Gemini:ApiKey` → sentiment & insight dùng thuật toán luật, hệ thống vẫn đủ chức năng |
+| Nhật ký hệ thống | `AuditBehavior` ghi mọi Command thành công vào `analytics.system_logs` (người dùng, module, thao tác, IP) — không handler nào phải tự ghi |
+| Module nhỏ dùng DbContext trực tiếp | Chat/Billing/Reviews/Support/Notification/Analytics/Moderation đặt handler ở `Infrastructure/Features` và dùng DbContext (vẫn là Unit of Work); Architecture test vẫn bảo đảm Domain/Application không phụ thuộc EF |
 
 ### 5.5 Thuật toán Auto-ranking (FR-MATCH-02)
 ```
@@ -548,14 +595,14 @@ FE gọi đường dẫn tương đối `/api/v1/...`; khi deploy, reverse proxy
 |---|---|---|
 | **0. Setup** ✅ | Solution + 31 project, BuildingBlocks (SharedKernel, Mediator/CQRS tự viết, pipeline behaviors, ModuleDbContext, interceptors, EfRepository), khung 12 module, ArchitectureTests, LocalDB, 2 app React vào solution (`.esproj`, port 3000/3001, Vite proxy), xoá key Gemini khỏi `.env.example`, CI workflow | ✅ build 0 warning · 114 test pass · `/health/ready` Healthy · FE gọi API qua proxy OK |
 | **1. Nền tảng** ✅ | Identity (đăng ký, OTP, login email/SĐT, JWT + refresh token rotation, khoá tài khoản khi sai 5 lần, RBAC, rate limit), Profiles (hồ sơ cá nhân/gia sư/học viên, avatar, KYC + admin duyệt), Catalog (danh mục, môn, cấp học + seed); giao tiếp module qua contract + integration event; FE: router, axios (tự refresh token), React Query, trang Đăng nhập/Đăng ký/OTP, hồ sơ Gia sư (mới) & Học viên, Admin: Người dùng/Môn học/KYC dùng API thật | ✅ 36 unit + 13 integration + 88 architecture test · 39 bước kiểm thử API end-to-end · 26 bước kiểm thử giao diện trên Edge headless, 0 lỗi JS |
-| **2. Matching & Lớp học** | Post (moderation đơn giản), applications, class requests, auto-ranking (Strategy + Specification), Classroom (State: TRIAL/ACTIVE), Schedule + Hangfire nhắc lịch, post hết hạn 14 ngày | Kịch bản: đăng bài → gia sư ứng tuyển → chọn → lớp TRIAL → xác nhận → ACTIVE |
-| **3. Giao tiếp & Tài chính** | Notification (in-app + SignalR + email), Chat (SignalR, ảnh/file, seen/online, BR-01), Billing (payments, commission khi ACTIVE, overdue job), Reviews (4 tiêu chí, rating_avg, badge) | Chat realtime 2 trình duyệt; commission tự sinh; noti < 5s |
-| **4. Quản trị & AI** | Moderation pipeline đầy đủ (Chain of Responsibility + sentiment qua Gemini), Support tickets, Analytics dashboard admin/tutor, AI insights | Toàn bộ màn hình admin chạy dữ liệu thật |
-| **5. Hoàn thiện FE** | Cổng Tutor trong web-user, dark mode, responsive, xử lý lỗi/loading, seed dữ liệu demo | Demo end-to-end 3 vai trò |
-| **6. Kiểm thử & tài liệu** | Unit/Integration/Architecture tests, load test nhẹ (k6) cho tìm gia sư, báo cáo: sơ đồ C4, sơ đồ pattern (class diagram), ERD, ADR (Architecture Decision Records) | Báo cáo + slide bảo vệ |
+| **2. Matching & Lớp học** ✅ | Matching: bài đăng (kiểm duyệt tự động bằng chuỗi luật — module Moderation), ứng tuyển, đặt lịch/học thử trực tiếp, tìm gia sư (Specification) + xếp hạng trọng số (Strategy) + log ai_matching_logs; Classroom: lớp TRIAL/PENDING → ACTIVE (State), lịch học đơn/lặp tuần (Factory), dời lịch, học bù, chống trùng lịch gia sư; Hangfire: đóng bài hết hạn (BR-02), nhắc lịch 1 ngày/30 phút (Template Method); FR-MATCH-04 mở lại bài khi huỷ lúc học thử; FE: tìm gia sư thật, đặt lịch, quản lý bài đăng & ứng viên, cổng Gia sư (tìm lớp, ứng tuyển, nhận yêu cầu), Lớp học & Lịch học, Admin Bài đăng/Lớp học | ✅ 65 unit + 18 integration + 88 architecture test · 52 bước kiểm thử API · luồng UI Phase 2 trên Edge headless (0 lỗi JS) |
+| **3. Giao tiếp & Tài chính** ✅ | Notification (in-app lưu DB + SignalR realtime + email theo loại, thông báo hàng loạt của admin, thông báo lớp của gia sư), Chat (SignalR, ảnh/PDF, đã xem, online, đang gõ, BR-01 che liên hệ), Billing (thu phí theo kỳ, xác nhận 2 phía, hoa hồng Strategy khi ACTIVE, job sinh kỳ & nhắc hạn), Reviews (4 tiêu chí, ẩn danh, phản hồi, báo cáo, cập nhật điểm hồ sơ) | ✅ thông báo & chat realtime kiểm chứng trên trình duyệt (tin đến < 1 giây) |
+| **4. Quản trị & AI** ✅ | Moderation (hàng đợi duyệt tay, sentiment rule-based + Gemini tuỳ chọn, kiểm duyệt bài đăng/đánh giá/giới thiệu), Support tickets, Analytics (system_logs qua AuditBehavior, dashboard admin & gia sư, gợi ý vận hành rule-based + Gemini) | ✅ mọi tab admin dùng dữ liệu thật |
+| **5. Hoàn thiện FE** ✅ | Menu riêng theo vai trò (gia sư: Tổng quan, Học phí & Hoa hồng, **Đánh giá của tôi**, Hồ sơ gia sư), trang Tin nhắn / Thông báo / Học phí / Đánh giá / Hỗ trợ / Dashboard gia sư, toast realtime, dark mode; Admin: Dashboard, Báo cáo (recharts), AI Insights, Doanh thu, Đánh giá, Kiểm duyệt, Thông báo, Hỗ trợ, Nhật ký; bỏ tab "Lớp Học Ghép Đôi" trùng | ✅ 37 bước kiểm thử UI Phase 3–5 trên Edge headless, 0 lỗi JS |
+| **6. Kiểm thử & tài liệu** ✅ | Unit/Integration/Architecture tests cho module mới, kịch bản kiểm thử toàn bộ web `guide_test_dev.md`, ADR trong `docs/adr/` | ✅ 90 unit + 24 integration + 88 architecture test · 73 bước kiểm thử API Phase 3–4 |
 
 ### Tài liệu kiến trúc đi kèm (viết song song)
-- `docs/adr/0001-modular-monolith.md`, `0002-schema-per-module.md`, `0003-signalr-vs-socketio.md`, `0004-cqrs-mediator.md`, `0005-react-reuse.md` — mỗi ADR: Bối cảnh → Quyết định → Hệ quả.
+- ✅ `docs/adr/0001-modular-monolith.md`, `0002-schema-per-module.md`, `0003-signalr-realtime.md`, `0004-cqrs-mediator-pipeline.md`, `0005-react-reuse-and-optional-ai.md` — mỗi ADR: Bối cảnh → Quyết định → Hệ quả.
 - Class diagram cho từng pattern (State của Class, Strategy matching, Chain moderation) để trình bày môn học.
 
 ---

@@ -6,9 +6,12 @@ interface PostManagementProps {
   posts: TutorPost[];
   setPosts: React.Dispatch<React.SetStateAction<TutorPost[]>>;
   searchQuery: string;
+  /** Khi có: gọi API thật (container tự tải lại dữ liệu) thay vì sửa state cục bộ. */
+  onApprove?: (id: string) => Promise<void>;
+  onReject?: (id: string, reason: string) => Promise<void>;
 }
 
-export default function PostManagement({ posts, setPosts, searchQuery }: PostManagementProps) {
+export default function PostManagement({ posts, setPosts, searchQuery, onApprove, onReject }: PostManagementProps) {
   const [filterText, setFilterText] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [approvalFilter, setApprovalFilter] = useState('ALL');
@@ -16,6 +19,10 @@ export default function PostManagement({ posts, setPosts, searchQuery }: PostMan
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
 
   const handleApprove = (id: string) => {
+    if (onApprove) {
+      onApprove(id).then(() => triggerAlert(`Đã duyệt bài đăng #${id}`)).catch((e: Error) => triggerAlert(e.message));
+      return;
+    }
     setPosts(prev => prev.map(post => {
       if (post.id === id) {
         return { ...post, approval: 'APPROVED' };
@@ -26,6 +33,12 @@ export default function PostManagement({ posts, setPosts, searchQuery }: PostMan
   };
 
   const handleReject = (id: string) => {
+    if (onReject) {
+      const reason = prompt('Lý do từ chối bài đăng:', 'Nội dung chứa thông tin liên hệ trái quy định');
+      if (!reason) return;
+      onReject(id, reason).then(() => triggerAlert(`Đã từ chối bài đăng #${id}`)).catch((e: Error) => triggerAlert(e.message));
+      return;
+    }
     setPosts(prev => prev.map(post => {
       if (post.id === id) {
         return { ...post, approval: 'REJECTED' };
@@ -36,6 +49,10 @@ export default function PostManagement({ posts, setPosts, searchQuery }: PostMan
   };
 
   const handleDelete = (id: string) => {
+    if (onReject) {
+      handleReject(id);
+      return;
+    }
     if (confirm(`Bạn có chắc chắn muốn xóa bài đăng ${id} này không?`)) {
       setPosts(prev => prev.filter(post => post.id !== id));
       triggerAlert(`Đã xóa hoàn toàn bài đăng ${id} ra khỏi cơ sở dữ liệu`);

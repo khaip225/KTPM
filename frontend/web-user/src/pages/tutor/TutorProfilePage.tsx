@@ -127,7 +127,9 @@ function TutorProfileForm({ profile, onProfile, onLogout }: {
   const [kycBusy, setKycBusy] = useState<KycDocumentType | null>(null);
   const [kycError, setKycError] = useState<string>();
 
-  useEffect(() => setSubjectIds(tutor.subjects.map((s) => s.id)), [tutor.subjects]);
+  useEffect(() => {
+    setSubjectIds(tutor.subjects.map((s) => s.id));
+  }, [tutor.subjects]);
 
   const savePersonal = () =>
     personalSave.run(async () => {

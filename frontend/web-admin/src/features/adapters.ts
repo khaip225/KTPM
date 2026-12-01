@@ -2,13 +2,15 @@ import type {
   AccountStatus,
   AdminUserListItem,
   CategoryDto,
+  ClassSummaryDto,
+  PostDto,
   KycRequestDto,
   MyProfile,
   Role,
   SubjectDto,
 } from '../api/types';
 import { avatarOf, formatDate, formatDateTime } from '../lib/format';
-import type { Category, KycRequest, Subject, User } from '../types';
+import type { Category, KycRequest, Subject, TutorClass, TutorPost, User } from '../types';
 
 /**
  * Adapter pattern phía FE: chuyển DTO của API → model mà các component giao diện có sẵn đang dùng,
@@ -104,6 +106,38 @@ export function toUiSubject(s: SubjectDto): Subject {
     classesCount: 0, // Số lớp thuộc module Classroom (Phase 2)
     status: s.status === 'Active' ? 'Active' : 'Inactive',
     description: s.description ?? '',
+  };
+}
+
+/** PostDto (Matching) → TutorPost của màn Quản lý bài đăng. */
+export function toUiPost(p: PostDto): TutorPost {
+  const status: TutorPost['status'] =
+    p.status === 'Matched' ? 'MATCHED' : p.status === 'Expired' ? 'EXPIRED' : p.status === 'Closed' || p.status === 'Cancelled' ? 'CANCELLED' : 'OPEN';
+  const approval: TutorPost['approval'] =
+    p.status === 'PendingReview' ? 'PENDING' : p.status === 'Closed' && p.moderationNote ? 'REJECTED' : 'APPROVED';
+  return {
+    id: String(p.id),
+    title: p.title,
+    studentName: p.student.fullName,
+    studentAvatar: avatarOf(p.student.fullName, p.student.avatarUrl),
+    subject: p.subjectName,
+    fee: p.preferredFee ? `${p.preferredFee.toLocaleString('vi-VN')}đ/buổi` : 'Thoả thuận',
+    date: formatDate(p.createdAt),
+    status,
+    approval,
+  };
+}
+
+/** ClassSummaryDto (Classroom) → TutorClass của màn Quản lý lớp học. */
+export function toUiClass(c: ClassSummaryDto): TutorClass {
+  return {
+    id: String(c.id),
+    tutorName: c.tutor.fullName,
+    studentName: c.student.fullName,
+    subject: c.subjectName,
+    fee: `${c.tuitionFee.toLocaleString('vi-VN')}đ/buổi`,
+    startDate: formatDate(c.startDate),
+    status: c.status.toUpperCase() as TutorClass['status'],
   };
 }
 

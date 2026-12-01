@@ -5,42 +5,66 @@
 
 import React, { useState } from 'react';
 import { Tutor } from '../types';
-import { X, Calendar as CalendarIcon, Clock, Video, MapPin, Send, AlertTriangle } from 'lucide-react';
+import { X, Calendar as CalendarIcon, Clock, Video, MapPin, Send, AlertTriangle, LoaderCircle, Sparkles } from 'lucide-react';
+
+export interface BookingData {
+  subjectId: number;
+  date: string;
+  startTime: string;
+  method: 'online' | 'offline';
+  address?: string;
+  notes?: string;
+  isTrial: boolean;
+}
 
 interface BookingModalProps {
   tutor: Tutor;
   onClose: () => void;
-  onSubmit: (bookingData: {
-    date: string;
-    startTime: string;
-    method: 'online' | 'offline';
-    address?: string;
-    notes?: string;
-  }) => void;
+  /** Gửi yêu cầu đặt lịch lên server (POST /class-requests). Ném lỗi nếu thất bại. */
+  onSubmit: (bookingData: BookingData) => Promise<void>;
 }
 
+/** Học viên gửi yêu cầu đặt lịch / học thử trực tiếp tới gia sư — gia sư sẽ Chấp nhận hoặc Từ chối (FR-MATCH-03). */
 export default function BookingModal({ tutor, onClose, onSubmit }: BookingModalProps) {
+  const subjects = tutor.subjectOptions ?? [];
+  const canOnline = tutor.teachingMode !== 'Offline';
+  const canOffline = tutor.teachingMode !== 'Online';
+
+  const [subjectId, setSubjectId] = useState<number>(subjects[0]?.id ?? 0);
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
-  const [method, setMethod] = useState<'online' | 'offline'>('online');
+  const [method, setMethod] = useState<'online' | 'offline'>(canOnline ? 'online' : 'offline');
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
+  const [isTrial, setIsTrial] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string>();
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!date || !startTime) {
-      alert('Vui lòng chọn ngày và giờ bắt đầu mong muốn.');
+      setError('Vui lòng chọn ngày và giờ bắt đầu mong muốn.');
       return;
     }
-    onSubmit({
-      date,
-      startTime,
-      method,
-      address: method === 'offline' ? address : undefined,
-      notes
-    });
-    setSubmitted(true);
+    setError(undefined);
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        subjectId,
+        date,
+        startTime,
+        method,
+        address: method === 'offline' ? address : undefined,
+        notes,
+        isTrial,
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (submitted) {
@@ -53,7 +77,8 @@ export default function BookingModal({ tutor, onClose, onSubmit }: BookingModalP
           <div>
             <h3 className="font-display text-xl font-bold text-gray-900">Gửi yêu cầu thành công!</h3>
             <p className="text-gray-500 text-sm mt-2">
-              Yêu cầu đặt chỗ của bạn đã được chuyển đến gia sư <strong>{tutor.name}</strong>. Gia sư sẽ phản hồi bạn trong thời gian sớm nhất qua hộp thư trò chuyện.
+              Yêu cầu của bạn đã được chuyển đến gia sư <strong>{tutor.name}</strong>. Khi gia sư chấp nhận, lớp học sẽ xuất hiện
+              trong mục <strong>Lớp học</strong>.
             </p>
           </div>
           <button
@@ -73,13 +98,14 @@ export default function BookingModal({ tutor, onClose, onSubmit }: BookingModalP
         <button
           onClick={onClose}
           className="absolute top-4 right-4 p-2 rounded-full hover:bg-gray-100 transition-colors"
+          aria-label="Đóng"
         >
           <X className="w-5 h-5 text-gray-400" />
         </button>
 
         <div className="text-center mb-6">
-          <h2 className="font-display text-xl font-bold text-gray-900">Gửi yêu cầu đặt chỗ</h2>
-          <p className="text-gray-500 text-xs mt-1">Xin vui lòng điền thông tin để thống nhất lịch học đầu tiên với gia sư.</p>
+          <h2 className="font-display text-xl font-bold text-gray-900">Gửi yêu cầu đặt lịch</h2>
+          <p className="text-gray-500 text-xs mt-1">Điền thông tin để thống nhất lịch học đầu tiên với gia sư.</p>
         </div>
 
         {/* Tutor Mini Card */}
@@ -92,14 +118,34 @@ export default function BookingModal({ tutor, onClose, onSubmit }: BookingModalP
             <p className="text-xs text-gray-500 truncate mt-0.5">{tutor.subject}</p>
           </div>
           <div className="text-right">
-            <p className="text-[#0037b0] font-bold text-sm font-sans">{tutor.price.toLocaleString('vi-VN')}đ/h</p>
-            <p className="text-[10px] text-gray-400">Học thử: 1 buổi</p>
+            <p className="text-[#0037b0] font-bold text-sm font-sans">{tutor.price.toLocaleString('vi-VN')}đ/buổi</p>
+            <p className="text-[10px] text-gray-400">Học thử: tối đa 2 buổi</p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
+            <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-100 text-red-700 text-xs font-semibold">
+              {error}
+            </div>
+          )}
+
+          <div className="space-y-1">
+            <label className="block text-xs font-semibold text-gray-700" htmlFor="booking-subject">Môn học</label>
+            <select
+              id="booking-subject"
+              value={subjectId}
+              onChange={(e) => setSubjectId(Number(e.target.value))}
+              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:border-[#0037b0] focus:ring-4 focus:ring-blue-100 outline-none"
+              required
+            >
+              {subjects.map((s) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </select>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Date Pick */}
             <div className="space-y-1">
               <label className="block text-xs font-semibold text-gray-700">Ngày mong muốn</label>
               <div className="relative flex items-center">
@@ -107,6 +153,7 @@ export default function BookingModal({ tutor, onClose, onSubmit }: BookingModalP
                 <input
                   type="date"
                   value={date}
+                  min={new Date().toISOString().slice(0, 10)}
                   onChange={(e) => setDate(e.target.value)}
                   className="w-full pl-10 pr-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:border-[#0037b0] focus:ring-4 focus:ring-blue-100 outline-none transition-all"
                   required
@@ -114,7 +161,6 @@ export default function BookingModal({ tutor, onClose, onSubmit }: BookingModalP
               </div>
             </div>
 
-            {/* Time Pick */}
             <div className="space-y-1">
               <label className="block text-xs font-semibold text-gray-700">Thời gian bắt đầu</label>
               <div className="relative flex items-center">
@@ -130,17 +176,15 @@ export default function BookingModal({ tutor, onClose, onSubmit }: BookingModalP
             </div>
           </div>
 
-          {/* Formats */}
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-gray-700">Hình thức học</label>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
+                disabled={!canOnline}
                 onClick={() => setMethod('online')}
-                className={`py-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all text-xs font-semibold ${
-                  method === 'online'
-                    ? 'border-[#0037b0] bg-blue-50/50 text-[#0037b0]'
-                    : 'border-gray-200 hover:bg-gray-50 text-gray-600'
+                className={`py-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed ${
+                  method === 'online' ? 'border-[#0037b0] bg-blue-50/50 text-[#0037b0]' : 'border-gray-200 hover:bg-gray-50 text-gray-600'
                 }`}
               >
                 <Video className="w-4 h-4" />
@@ -148,11 +192,10 @@ export default function BookingModal({ tutor, onClose, onSubmit }: BookingModalP
               </button>
               <button
                 type="button"
+                disabled={!canOffline}
                 onClick={() => setMethod('offline')}
-                className={`py-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all text-xs font-semibold ${
-                  method === 'offline'
-                    ? 'border-[#0037b0] bg-blue-50/50 text-[#0037b0]'
-                    : 'border-gray-200 hover:bg-gray-50 text-gray-600'
+                className={`py-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed ${
+                  method === 'offline' ? 'border-[#0037b0] bg-blue-50/50 text-[#0037b0]' : 'border-gray-200 hover:bg-gray-50 text-gray-600'
                 }`}
               >
                 <MapPin className="w-4 h-4" />
@@ -161,7 +204,6 @@ export default function BookingModal({ tutor, onClose, onSubmit }: BookingModalP
             </div>
           </div>
 
-          {/* Offline Address Input */}
           {method === 'offline' && (
             <div className="space-y-1 animate-in slide-in-from-top-2 duration-150">
               <label className="block text-xs font-semibold text-gray-700">Địa chỉ cụ thể</label>
@@ -171,16 +213,28 @@ export default function BookingModal({ tutor, onClose, onSubmit }: BookingModalP
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:border-[#0037b0] focus:ring-4 focus:ring-blue-100 outline-none transition-all"
-                required={method === 'offline'}
+                required
               />
             </div>
           )}
 
-          {/* Notes */}
+          <label className="flex items-start gap-3 p-3 rounded-xl border border-violet-100 bg-violet-50/50 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isTrial}
+              onChange={(e) => setIsTrial(e.target.checked)}
+              className="mt-0.5 w-4 h-4 accent-[#0037b0]"
+            />
+            <span className="text-xs text-violet-900">
+              <span className="font-bold flex items-center gap-1"><Sparkles className="w-3.5 h-3.5" /> Học thử trước (1–2 buổi)</span>
+              Sau buổi học thử, bạn quyết định học chính thức hoặc dừng lại.
+            </span>
+          </label>
+
           <div className="space-y-1">
             <label className="block text-xs font-semibold text-gray-700">Ghi chú cho gia sư</label>
             <textarea
-              placeholder="Mô tả mức học lực hiện tại hoặc yêu cầu đặc biệt học cùng gia sư..."
+              placeholder="Mô tả mức học lực hiện tại hoặc yêu cầu đặc biệt..."
               rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
@@ -188,15 +242,11 @@ export default function BookingModal({ tutor, onClose, onSubmit }: BookingModalP
             />
           </div>
 
-          {/* Security alert footnote */}
           <div className="flex gap-3 bg-amber-50/70 p-3 rounded-xl border border-amber-200/50 text-[11px] text-amber-800 leading-normal">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <p>
-              Hệ thống tự động ẩn số điện thoại và email để bảo mật thông tin tối đa. Vui lòng giao tiếp qua khung Chat an toàn của Academic Confidence.
-            </p>
+            <p>Số điện thoại, email trong ghi chú sẽ tự động bị ẩn để bảo vệ hai bên (quy định chống lách luật).</p>
           </div>
 
-          {/* Actions */}
           <div className="flex gap-4 pt-2">
             <button
               type="button"
@@ -207,10 +257,11 @@ export default function BookingModal({ tutor, onClose, onSubmit }: BookingModalP
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 text-sm font-semibold bg-[#0037b0] hover:bg-[#1d4ed8] text-white rounded-xl shadow-md active:scale-95 transition-transform flex items-center justify-center gap-1.5"
+              disabled={submitting || subjects.length === 0}
+              className="flex-1 py-3 text-sm font-semibold bg-[#0037b0] hover:bg-[#1d4ed8] text-white rounded-xl shadow-md active:scale-95 transition-transform flex items-center justify-center gap-1.5 disabled:opacity-60"
             >
+              {submitting ? <LoaderCircle className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               Gửi yêu cầu
-              <Send className="w-4 h-4" />
             </button>
           </div>
         </form>

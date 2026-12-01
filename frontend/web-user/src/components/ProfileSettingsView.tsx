@@ -264,31 +264,32 @@ export default function ProfileSettingsView({
           </div>
 
           {/* edit general contact profile info */}
-          <div className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant/30 space-y-md">
-            <h3 className="font-h3 text-h3 text-on-surface">Cập nhật thông tin nhanh</h3>
-            <div className="space-y-md">
-              <div className="space-y-xs">
-                <label className="font-body-sm text-on-surface-variant block px-xs">Email liên hệ</label>
-                <input 
-                  type="email" 
-                  className="w-full px-md py-sm bg-white border border-outline-variant rounded-xl outline-none focus:border-primary focus:ring-4 focus:ring-primary-fixed/20 font-body-reg transition-all"
+          <div className="space-y-3">
+            <p className="px-1 text-[11px] font-bold text-gray-400 uppercase tracking-widest">Cập nhật thông tin nhanh</p>
+            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 space-y-4">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-gray-500 px-1">Email liên hệ</label>
+                <input
+                  type="email"
+                  className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-500 outline-none cursor-not-allowed"
                   value={email}
-                  onChange={(e) => {}}
+                  readOnly
                   disabled
                 />
+                <p className="px-1 text-[11px] text-gray-400">Email dùng để đăng nhập, không thể thay đổi.</p>
               </div>
-              <div className="space-y-xs">
-                <label className="font-body-sm text-on-surface-variant block px-xs">Tên hiển thị</label>
-                <input 
-                  type="text" 
-                  className="w-full px-md py-sm bg-white border border-outline-variant rounded-xl outline-none focus:border-primary focus:ring-4 focus:ring-primary-fixed/20 font-body-reg transition-all"
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-gray-500 px-1">Tên hiển thị</label>
+                <input
+                  type="text"
+                  className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm text-gray-800 outline-none focus:border-[#0037b0] focus:ring-4 focus:ring-blue-100 transition-all"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                 />
               </div>
               <button
                 onClick={handleSave}
-                className="w-full py-3 bg-[#0037b0] text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 hover:bg-blue-800 transition-colors shadow-sm"
+                className="w-full mt-1 py-3 bg-[#0037b0] text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 hover:bg-blue-800 transition-colors shadow-sm"
               >
                 <Save className="w-4 h-4" />
                 Lưu cài đặt hiển thị

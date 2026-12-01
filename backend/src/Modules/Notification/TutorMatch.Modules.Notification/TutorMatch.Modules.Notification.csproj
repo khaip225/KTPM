@@ -3,5 +3,15 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\TutorMatch.Infrastructure.Shared\TutorMatch.Infrastructure.Shared.csproj" />
     <ProjectReference Include="..\TutorMatch.Modules.Notification.Contracts\TutorMatch.Modules.Notification.Contracts.csproj" />
+    <ProjectReference Include="..\..\Moderation\TutorMatch.Modules.Moderation.Contracts\TutorMatch.Modules.Moderation.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\TutorMatch.Modules.Identity.Contracts\TutorMatch.Modules.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Profiles\TutorMatch.Modules.Profiles.Contracts\TutorMatch.Modules.Profiles.Contracts.csproj" />
+    <ProjectReference Include="..\..\Classroom\TutorMatch.Modules.Classroom.Contracts\TutorMatch.Modules.Classroom.Contracts.csproj" />
+    <ProjectReference Include="..\..\Matching\TutorMatch.Modules.Matching.Contracts\TutorMatch.Modules.Matching.Contracts.csproj" />
+    <ProjectReference Include="..\..\Billing\TutorMatch.Modules.Billing.Contracts\TutorMatch.Modules.Billing.Contracts.csproj" />
+    <ProjectReference Include="..\..\Reviews\TutorMatch.Modules.Reviews.Contracts\TutorMatch.Modules.Reviews.Contracts.csproj" />
+    <ProjectReference Include="..\..\Chat\TutorMatch.Modules.Chat.Contracts\TutorMatch.Modules.Chat.Contracts.csproj" />
+    <ProjectReference Include="..\..\Support\TutorMatch.Modules.Support.Contracts\TutorMatch.Modules.Support.Contracts.csproj" />
+    <ProjectReference Include="..\..\Catalog\TutorMatch.Modules.Catalog.Contracts\TutorMatch.Modules.Catalog.Contracts.csproj" />
   </ItemGroup>
 </Project>

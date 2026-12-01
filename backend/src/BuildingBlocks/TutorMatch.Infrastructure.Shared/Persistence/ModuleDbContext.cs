@@ -57,6 +57,10 @@ public abstract class ModuleDbContext(DbContextOptions options) : DbContext(opti
         configurationBuilder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(32);
         // Tiền tệ: DECIMAL(12,2) như SRS.
         configurationBuilder.Properties<decimal>().HavePrecision(12, 2);
+        // Mọi mốc thời gian lưu UTC. SQL Server không lưu "Kind" → khi đọc ra phải gắn lại Kind = Utc,
+        // nếu không JSON sẽ thiếu hậu tố "Z" và trình duyệt hiểu nhầm thành giờ địa phương (lệch 7 tiếng).
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+        configurationBuilder.Properties<DateTime?>().HaveConversion<NullableUtcDateTimeConverter>();
     }
 
     /// <summary>

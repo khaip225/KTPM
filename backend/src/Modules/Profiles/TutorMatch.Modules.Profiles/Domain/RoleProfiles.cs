@@ -85,6 +85,14 @@ internal sealed class TutorProfile : AggregateRoot, IAuditable
 
     public void SetSubjects(IEnumerable<long> subjectIds, DateTime now) => ProfileSubject.Sync(_subjects, subjectIds, now);
 
+    /// <summary>Cập nhật điểm đánh giá tổng hợp (module Reviews tính, FR-RATE-03).</summary>
+    public void UpdateRatingStats(decimal ratingAvg, int totalReviews, decimal? responseRate = null)
+    {
+        RatingAvg = Math.Round(Math.Clamp(ratingAvg, 0, 5), 2);
+        TotalReviews = Math.Max(0, totalReviews);
+        if (responseRate is { } rate) ResponseRate = Math.Clamp(rate, 0, 100);
+    }
+
     /// <summary>Gia sư nộp tài liệu KYC → chờ duyệt.</summary>
     public Result MarkKycSubmitted(DateTime now)
     {

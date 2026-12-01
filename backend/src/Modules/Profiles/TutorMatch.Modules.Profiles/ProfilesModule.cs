@@ -38,6 +38,7 @@ public sealed class ProfilesModule : IModule
         services.AddScoped<IProfilesReadService, ProfilesReadService>();
         services.AddScoped<ProfileProvisioner>();
         services.AddScoped<SubjectValidator>();
+        services.AddScoped<ProfilesSeeder>();
 
         // Contract công khai cho module khác
         services.AddScoped<IProfilesModuleApi, ProfilesModuleApi>();
@@ -45,4 +46,7 @@ public sealed class ProfilesModule : IModule
 
     public Task MigrateAsync(IServiceProvider services, CancellationToken cancellationToken) =>
         services.MigrateDbContextAsync<ProfilesDbContext>(cancellationToken);
+
+    public Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken) =>
+        services.GetRequiredService<ProfilesSeeder>().SeedAsync(cancellationToken);
 }
